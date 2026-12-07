@@ -255,6 +255,9 @@
         <button data-client-tab="nutrition" class="client-tab-btn px-4 py-2 rounded-xl text-sm font-medium bg-white text-slate-600 border border-slate-200 hover:bg-slate-50 transition-colors">
           飲食與熱量追蹤
         </button>
+        <button data-client-tab="sessions" class="client-tab-btn px-4 py-2 rounded-xl text-sm font-medium bg-white text-slate-600 border border-slate-200 hover:bg-slate-50 transition-colors">
+          教練課堂記錄
+        </button>
         <button data-client-tab="calendar" class="client-tab-btn px-4 py-2 rounded-xl text-sm font-medium bg-white text-slate-600 border border-slate-200 hover:bg-slate-50 transition-colors">
           訓練月曆
         </button>
@@ -505,6 +508,24 @@
             <h3 class="text-base font-bold text-slate-900 mb-3">飲食記錄時間軸</h3>
             <div id="nutritionLogList" class="space-y-3 max-h-[360px] overflow-y-auto custom-scrollbar pr-1"></div>
           </div>
+        </div>
+      </div>
+
+      <!-- Tab: Client PT Session Records (from Coach) -->
+      <div id="clientTabSessions" class="hidden space-y-4">
+        <div class="bg-white rounded-2xl p-5 border border-slate-200 shadow-sm">
+          <div class="flex flex-wrap items-center justify-between gap-2 mb-4">
+            <div>
+              <h3 class="text-base font-bold text-slate-900">教練課堂記錄</h3>
+              <p class="text-xs text-slate-500">顯示教練每次上課為你記錄的訓練部位、動作、重量與次數</p>
+            </div>
+            <div class="flex items-center gap-2 text-xs text-slate-600">
+              <span class="inline-flex items-center gap-1"><span class="w-2.5 h-2.5 rounded-full bg-blue-500"></span>下身</span>
+              <span class="inline-flex items-center gap-1"><span class="w-2.5 h-2.5 rounded-full bg-emerald-500"></span>上身</span>
+              <span class="inline-flex items-center gap-1"><span class="w-2.5 h-2.5 rounded-full bg-purple-500"></span>全身</span>
+            </div>
+          </div>
+          <div id="clientSessionLogsList" class="space-y-3"></div>
         </div>
       </div>
 
@@ -913,22 +934,41 @@
       <form id="signOffForm" class="space-y-3.5">
         <div class="grid grid-cols-2 gap-3">
           <div>
-            <label class="block text-xs font-medium text-slate-600 mb-1">上課日期</label>
+            <label class="block text-xs font-medium text-slate-600 mb-1">訓練 / 記錄日期</label>
             <input id="soDate" type="date" required class="w-full px-3 py-2 rounded-xl border border-slate-200 text-sm" />
           </div>
           <div>
-            <label class="block text-xs font-medium text-slate-600 mb-1">訓練部位（月曆顏色）</label>
+            <label class="block text-xs font-medium text-slate-600 mb-1">重訓類別（月曆顏色）</label>
             <select id="soBodyPart" class="w-full px-3 py-2 rounded-xl border border-slate-200 text-sm bg-white">
-              <option value="lower">下身訓練（藍色）</option>
-              <option value="upper">上身訓練（綠色）</option>
-              <option value="full">全身訓練（紫色）</option>
+              <option value="lower">課堂下身（實心藍）</option>
+              <option value="upper">課堂上身（實心綠）</option>
+              <option value="full">課堂全身（實心紫）</option>
+              <option value="self_strength">自主重訓（淺黃框）</option>
+              <option value="none">無重訓（僅記有氧／經期）</option>
             </select>
           </div>
         </div>
 
         <div>
-          <label class="block text-xs font-medium text-slate-600 mb-1">課堂訓練重點 / 備註</label>
-          <input id="soFocus" type="text" required placeholder="例如：下身力量提升，留意深蹲膝蓋方向" class="w-full px-3 py-2 rounded-xl border border-slate-200 text-sm" />
+          <label class="block text-xs font-medium text-slate-600 mb-1">訓練重點 / 備註</label>
+          <input id="soFocus" type="text" placeholder="例如：下身力量提升 / 自主加練（選填）" class="w-full px-3 py-2 rounded-xl border border-slate-200 text-sm" />
+        </div>
+
+        <!-- Optional Cardio + Period Toggles -->
+        <div class="p-3 rounded-xl bg-slate-50 border border-slate-200 space-y-2.5">
+          <label class="flex items-center gap-2 text-xs font-medium text-slate-700 cursor-pointer">
+            <input id="soHasCardio" type="checkbox" class="rounded border-slate-300 text-orange-500 focus:ring-orange-400" />
+            <span>加入有氧運動（月曆顯示 <span class="text-orange-500 font-bold">⚡ 橙色閃電</span>）</span>
+          </label>
+          <div id="soCardioFields" class="hidden grid grid-cols-3 gap-2 pt-1">
+            <input id="soCardioType" type="text" value="Zone 2 Cardio" placeholder="有氧項目" class="col-span-1 px-2 py-1.5 rounded-lg border border-slate-200 text-xs bg-white" />
+            <input id="soCardioDuration" type="number" min="1" value="30" placeholder="分鐘" class="col-span-1 px-2 py-1.5 rounded-lg border border-slate-200 text-xs bg-white" />
+            <input id="soCardioHr" type="number" min="50" max="220" placeholder="心率 bpm" class="col-span-1 px-2 py-1.5 rounded-lg border border-slate-200 text-xs bg-white" />
+          </div>
+          <label id="soPeriodLabel" class="flex items-center gap-2 text-xs font-medium text-slate-700 cursor-pointer">
+            <input id="soIsPeriodStart" type="checkbox" class="rounded border-slate-300 text-rose-500 focus:ring-rose-400" />
+            <span>標記為經期第 1 天（月曆第1-5天顯示 <span class="text-rose-500 font-bold">紅水滴＋底部粉紅線</span>）</span>
+          </label>
         </div>
 
         <div>
@@ -937,6 +977,24 @@
             <button id="btnAddSoExerciseRow" type="button" class="px-2.5 py-1 rounded-lg bg-emerald-50 hover:bg-emerald-100 text-emerald-700 text-xs font-semibold">+ 新增動作</button>
           </div>
           <div id="soExerciseRows" class="space-y-2"></div>
+          <datalist id="soExerciseSuggestions">
+            <option value="槓鈴深蹲 (Barbell Squat)"></option>
+            <option value="保加利亞分腿蹲 (Bulgarian Split Squat)"></option>
+            <option value="羅馬尼亞硬舉 (RDL)"></option>
+            <option value="臀推 (Hip Thrust)"></option>
+            <option value="腿推舉 (Leg Press)"></option>
+            <option value="髖外展 (Hip Abduction)"></option>
+            <option value="滑輪下拉 (Lat Pull Down)"></option>
+            <option value="窄握划船 (Seated Row)"></option>
+            <option value="直臂下拉 (Pull Over)"></option>
+            <option value="輔助引體上升 (Assisted Pull Up)"></option>
+            <option value="面拉 (Face Pull)"></option>
+            <option value="水平胸推 (Chest Press)"></option>
+            <option value="上斜胸推 (Incline Chest Press)"></option>
+            <option value="啞鈴肩推 (Shoulder Press)"></option>
+            <option value="側平舉 (Lateral Raise)"></option>
+            <option value="三頭下壓 (Tricep Pushdown)"></option>
+          </datalist>
         </div>
 
         <label class="flex items-center gap-2 text-xs text-slate-700 pt-1 cursor-pointer">
@@ -1495,9 +1553,49 @@
 
         renderClientCycleCard(c);
         renderWorkoutLogs();
+        renderClientSessionLogs(c);
         renderNutritionLogs(totals);
         renderCalendarInto(c, 'clientCalendarGrid', 'clientCalMonthLabel', 'clientCalendarDayDetail');
         renderProgramCards();
+      }
+
+      function getSessionBadgeHtml(bodyPart) {
+        if (bodyPart === 'lower') return '<span class="px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-blue-500 text-white">課堂下身</span>';
+        if (bodyPart === 'upper') return '<span class="px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-emerald-500 text-white">課堂上身</span>';
+        return '<span class="px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-purple-500 text-white">課堂全身</span>';
+      }
+
+      function renderClientSessionLogs(c) {
+        const container = document.getElementById('clientSessionLogsList');
+        if (!container) return;
+        const logs = c.sessionLogs || [];
+        if (!logs.length) {
+          container.innerHTML = '<div class="text-center py-10 text-sm text-slate-400">教練尚未新增課堂記錄</div>';
+          return;
+        }
+        container.innerHTML = logs.map(sl => {
+          const bp = detectBodyPart(sl) || 'full';
+          const exRows = (sl.exercises && sl.exercises.length)
+            ? `<div class="mt-2.5 grid grid-cols-1 sm:grid-cols-2 gap-2">` + sl.exercises.map(ex => `
+                <div class="px-3 py-2 rounded-xl bg-white border border-slate-200 flex items-center justify-between text-xs">
+                  <span class="font-semibold text-slate-800">${ex.name}</span>
+                  <span class="text-slate-600 font-medium">${ex.sets}組 × ${ex.reps}次 · ${ex.unit === '自重' ? '自重' : `${ex.weight}${ex.unit || 'kg'}`}</span>
+                </div>
+              `).join('') + `</div>`
+            : `<div class="mt-1.5 text-xs text-slate-400">此堂未填寫細項動作</div>`;
+          return `
+            <div class="p-4 rounded-2xl border border-slate-200 bg-slate-50/70">
+              <div class="flex flex-wrap items-center justify-between gap-2">
+                <div class="flex items-center gap-2">
+                  ${getSessionBadgeHtml(bp)}
+                  <span class="text-xs font-bold text-slate-700">${sl.date}</span>
+                </div>
+              </div>
+              <div class="text-sm font-semibold text-slate-900 mt-1.5">${sl.focus}</div>
+              ${exRows}
+            </div>
+          `;
+        }).join('');
       }
 
       function renderWorkoutLogs() {
@@ -1513,7 +1611,14 @@
 
         list.innerHTML = filtered.map(w => {
           const isCardio = w.mode === 'cardio';
-          const badgeColor = isCardio ? 'bg-sky-50 text-sky-700' : 'bg-emerald-50 text-emerald-700';
+          let badgeColor = isCardio ? 'bg-orange-50 text-orange-700' : 'bg-amber-50 text-amber-800 border border-amber-300';
+          if (w.fromSession) {
+            badgeColor = w.bodyPart === 'lower'
+              ? 'bg-blue-500 text-white'
+              : w.bodyPart === 'upper'
+                ? 'bg-emerald-500 text-white'
+                : 'bg-purple-500 text-white';
+          }
           const detail = isCardio
             ? `${w.duration} 分鐘${w.heartRate ? ` · 平均心率 ${w.heartRate} bpm` : ''}`
             : `${w.sets} 組 × ${w.reps} 次 · ${w.unit === '自重' ? '自重' : `${w.weight} ${w.unit}`}${w.rest ? ` · 休息 ${w.rest}` : ''}`;
@@ -1765,15 +1870,30 @@
           `).join('');
         } else {
           if (!client.sessionLogs.length) {
-            container.innerHTML = `<div class="text-sm text-slate-400 py-6 text-center">尚無課後簽收紀錄</div>`;
+            container.innerHTML = `<div class="text-sm text-slate-400 py-6 text-center">尚無課堂記錄</div>`;
             return;
           }
-          container.innerHTML = client.sessionLogs.map(s => `
-            <div class="p-3 rounded-xl border border-emerald-200 bg-emerald-50/40 text-xs flex justify-between items-center">
-              <span class="font-semibold text-slate-800">${s.focus}</span>
-              <span class="text-emerald-700 font-medium">${s.date} 已簽收</span>
-            </div>
-          `).join('');
+          container.innerHTML = client.sessionLogs.map(sl => {
+            const bp = detectBodyPart(sl) || 'full';
+            const exHtml = (sl.exercises && sl.exercises.length)
+              ? `<div class="mt-1.5 space-y-1">` + sl.exercises.map(ex => `<div class="text-[11px] text-slate-600">• ${ex.name}：${ex.sets}組 × ${ex.reps}次 (${ex.unit === '自重' ? '自重' : `${ex.weight}${ex.unit || 'kg'}`})</div>`).join('') + `</div>`
+              : '';
+            return `
+              <div class="p-3 rounded-xl border border-slate-200 bg-slate-50/60 text-xs flex items-start justify-between gap-3">
+                <div class="min-w-0 flex-1">
+                  <div class="flex flex-wrap items-center gap-2">
+                    ${getSessionBadgeHtml(bp)}
+                    <span class="font-semibold text-slate-700">${sl.date}</span>
+                  </div>
+                  <div class="font-semibold text-slate-900 mt-1">${sl.focus}</div>
+                  ${exHtml}
+                </div>
+                <button data-del-session="${sl.id}" type="button" class="text-slate-400 hover:text-rose-600 p-1 rounded-lg shrink-0" title="刪除課堂記錄">
+                  <i data-lucide="trash-2" class="w-4 h-4"></i>
+                </button>
+              </div>
+            `;
+          }).join('');
         }
       }
 
@@ -1805,6 +1925,7 @@
 
           document.getElementById('clientTabWorkout').classList.toggle('hidden', target !== 'workout');
           document.getElementById('clientTabNutrition').classList.toggle('hidden', target !== 'nutrition');
+          document.getElementById('clientTabSessions').classList.toggle('hidden', target !== 'sessions');
           document.getElementById('clientTabCalendar').classList.toggle('hidden', target !== 'calendar');
           document.getElementById('clientTabProgram').classList.toggle('hidden', target !== 'program');
           if (target === 'nutrition') {
@@ -2032,6 +2153,19 @@
       });
 
       // Coach Actions
+      document.getElementById('coachClientLogs').addEventListener('click', (e) => {
+        const btn = e.target.closest('[data-del-session]');
+        if (!btn) return;
+        const sid = btn.getAttribute('data-del-session');
+        const c = getCoachSelectedClient();
+        if (!c) return;
+        c.sessionLogs = (c.sessionLogs || []).filter(sl => sl.id !== sid);
+        c.workouts = (c.workouts || []).filter(w => w.sessionId !== sid);
+        saveState();
+        renderAll();
+        showToast('已刪除該筆課堂記錄');
+      });
+
       document.getElementById('coachClientSearch').addEventListener('input', renderCoachView);
 
       document.getElementById('coachClientList').addEventListener('click', (e) => {
@@ -2299,10 +2433,15 @@
         const row = document.createElement('div');
         row.className = 'so-ex-row grid grid-cols-12 gap-1.5 items-center bg-slate-50 p-2 rounded-xl border border-slate-200';
         row.innerHTML = `
-          <input type="text" placeholder="動作名稱" value="${name}" class="so-ex-name col-span-5 px-2 py-1.5 rounded-lg border border-slate-200 text-xs bg-white" />
-          <input type="number" min="1" placeholder="組" value="${sets}" class="so-ex-sets col-span-2 px-1.5 py-1.5 rounded-lg border border-slate-200 text-xs bg-white text-center" />
-          <input type="text" placeholder="次數" value="${reps}" class="so-ex-reps col-span-2 px-1.5 py-1.5 rounded-lg border border-slate-200 text-xs bg-white text-center" />
-          <input type="number" step="0.25" min="0" placeholder="kg" value="${weight}" class="so-ex-weight col-span-2 px-1.5 py-1.5 rounded-lg border border-slate-200 text-xs bg-white text-center" />
+          <input type="text" list="soExerciseSuggestions" placeholder="動作名稱" value="${name}" class="so-ex-name col-span-4 px-2 py-1.5 rounded-lg border border-slate-200 text-xs bg-white" />
+          <input type="number" min="1" placeholder="組" value="${sets}" class="so-ex-sets col-span-2 px-1 py-1.5 rounded-lg border border-slate-200 text-xs bg-white text-center" />
+          <input type="text" placeholder="次數" value="${reps}" class="so-ex-reps col-span-2 px-1 py-1.5 rounded-lg border border-slate-200 text-xs bg-white text-center" />
+          <input type="number" step="0.25" min="0" placeholder="重量" value="${weight}" class="so-ex-weight col-span-2 px-1 py-1.5 rounded-lg border border-slate-200 text-xs bg-white text-center" />
+          <select class="so-ex-unit col-span-1 px-0.5 py-1.5 rounded-lg border border-slate-200 text-[11px] bg-white">
+            <option value="kg" ${unit === 'kg' ? 'selected' : ''}>kg</option>
+            <option value="lbs" ${unit === 'lbs' ? 'selected' : ''}>lbs</option>
+            <option value="自重" ${unit === '自重' ? 'selected' : ''}>自重</option>
+          </select>
           <button type="button" class="so-ex-del col-span-1 text-slate-400 hover:text-rose-600 text-sm font-bold">×</button>
         `;
         row.querySelector('.so-ex-del').addEventListener('click', () => row.remove());
@@ -2311,10 +2450,26 @@
 
       document.getElementById('btnAddSoExerciseRow').addEventListener('click', () => addSoExerciseRow());
 
+      document.getElementById('soHasCardio').addEventListener('change', (e) => {
+        document.getElementById('soCardioFields').classList.toggle('hidden', !e.target.checked);
+      });
+
+      document.getElementById('soBodyPart').addEventListener('change', (e) => {
+        const val = e.target.value;
+        document.getElementById('soDeductSession').checked = (val === 'lower' || val === 'upper' || val === 'full');
+      });
+
       document.getElementById('btnSignOffSession').addEventListener('click', () => {
+        const c = getCoachSelectedClient();
         const container = document.getElementById('soExerciseRows');
         container.innerHTML = '';
         addSoExerciseRow();
+        document.getElementById('soBodyPart').value = 'lower';
+        document.getElementById('soDeductSession').checked = true;
+        document.getElementById('soHasCardio').checked = false;
+        document.getElementById('soCardioFields').classList.add('hidden');
+        document.getElementById('soIsPeriodStart').checked = false;
+        document.getElementById('soPeriodLabel').classList.toggle('hidden', c && c.gender === '男');
         document.getElementById('signOffModal').classList.remove('hidden');
       });
       document.getElementById('btnCloseSignOff').addEventListener('click', () => document.getElementById('signOffModal').classList.add('hidden'));
@@ -2322,11 +2477,13 @@
       document.getElementById('signOffForm').addEventListener('submit', (e) => {
         e.preventDefault();
         const c = getCoachSelectedClient();
+        if (!c) return;
         const date = document.getElementById('soDate').value || todayStr;
         const bodyPart = document.getElementById('soBodyPart').value;
-        const partLabel = bodyPart === 'lower' ? '下身訓練' : bodyPart === 'upper' ? '上身訓練' : '全身訓練';
         const focus = document.getElementById('soFocus').value.trim();
         const deduct = document.getElementById('soDeductSession').checked;
+        const hasCardio = document.getElementById('soHasCardio').checked;
+        const isPeriodStart = document.getElementById('soIsPeriodStart').checked;
 
         const exercises = [];
         document.querySelectorAll('#soExerciseRows .so-ex-row').forEach(row => {
@@ -2335,43 +2492,92 @@
           const sets = Number(row.querySelector('.so-ex-sets').value) || 4;
           const reps = row.querySelector('.so-ex-reps').value.trim() || '12';
           const weight = Number(row.querySelector('.so-ex-weight').value) || 0;
-          exercises.push({ name, sets, reps, weight, unit: 'kg' });
+          const unit = row.querySelector('.so-ex-unit').value || 'kg';
+          exercises.push({ name, sets, reps, weight, unit });
         });
 
         if (deduct && c.remainingSessions > 0) {
           c.remainingSessions -= 1;
         }
-        c.sessionLogs.unshift({
-          id: 's_' + Date.now(),
-          date,
-          bodyPart,
-          focus: `【${partLabel}】${focus}`,
-          exercises
-        });
 
-        exercises.forEach((ex, idx) => {
-          c.workouts.unshift({
-            id: `w_${Date.now()}_${idx}`,
+        if (bodyPart === 'lower' || bodyPart === 'upper' || bodyPart === 'full') {
+          const partLabel = bodyPart === 'lower' ? '下身訓練' : bodyPart === 'upper' ? '上身訓練' : '全身訓練';
+          const sessionId = 's_' + Date.now();
+          c.sessionLogs.unshift({
+            id: sessionId,
             date,
-            mode: 'strength',
-            category: `課堂(${partLabel})`,
             bodyPart,
-            fromSession: true,
-            exercise: ex.name,
-            sets: ex.sets,
-            reps: ex.reps,
-            weight: ex.weight,
-            unit: 'kg',
-            rest: '60s',
+            focus: `【${partLabel}】${focus || '教練課堂'}`,
+            exercises
+          });
+          exercises.forEach((ex, idx) => {
+            c.workouts.unshift({
+              id: `w_${Date.now()}_${idx}`,
+              sessionId,
+              date,
+              mode: 'strength',
+              category: `課堂(${partLabel})`,
+              bodyPart,
+              fromSession: true,
+              exercise: ex.name,
+              sets: ex.sets,
+              reps: ex.reps,
+              weight: ex.weight,
+              unit: ex.unit,
+              rest: '60s',
+              notes: focus
+            });
+          });
+        } else if (bodyPart === 'self_strength') {
+          const listToSave = exercises.length ? exercises : [{ name: focus || '自主重訓', sets: 4, reps: '12', weight: 0, unit: 'kg' }];
+          listToSave.forEach((ex, idx) => {
+            c.workouts.unshift({
+              id: `w_self_${Date.now()}_${idx}`,
+              date,
+              mode: 'strength',
+              category: '自主訓練(教練代記)',
+              fromSession: false,
+              exercise: ex.name,
+              sets: ex.sets,
+              reps: ex.reps,
+              weight: ex.weight,
+              unit: ex.unit,
+              rest: '60s',
+              notes: focus
+            });
+          });
+        }
+
+        if (hasCardio) {
+          const cType = document.getElementById('soCardioType').value.trim() || 'Zone 2 Cardio';
+          const cDur = Number(document.getElementById('soCardioDuration').value) || 30;
+          const cHr = Number(document.getElementById('soCardioHr').value) || null;
+          c.workouts.unshift({
+            id: `w_cardio_${Date.now()}`,
+            date,
+            mode: 'cardio',
+            category: '有氧訓練',
+            fromSession: false,
+            exercise: cType,
+            duration: cDur,
+            heartRate: cHr,
             notes: focus
           });
-        });
+        }
+
+        if (isPeriodStart && c.gender !== '男') {
+          c.cycleStatus = {
+            ...(c.cycleStatus || {}),
+            startDate: date,
+            updatedAt: todayStr
+          };
+        }
 
         saveState();
         document.getElementById('soFocus').value = '';
         document.getElementById('signOffModal').classList.add('hidden');
         renderAll();
-        showToast(`已新增 ${c.name} 課堂記錄並更新訓練月曆`);
+        showToast(`已儲存 ${c.name} 的記錄並同步更新月曆`);
       });
 
       // Export CSV
