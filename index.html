@@ -213,6 +213,40 @@
         </div>
       </div>
 
+      <!-- Female Client Cycle & Fatigue Tracker -->
+      <div id="clientCycleCard" class="bg-white rounded-2xl p-4 sm:p-5 border border-rose-200/80 shadow-sm">
+        <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+          <div class="flex items-center gap-2">
+            <span class="w-2.5 h-2.5 rounded-full bg-rose-500"></span>
+            <h3 class="text-sm font-bold text-slate-900">生理週期與今日疲倦度記錄</h3>
+            <span id="clientCyclePhaseBadge" class="px-2 py-0.5 rounded-full text-[11px] font-medium bg-rose-50 text-rose-700">未記錄</span>
+          </div>
+          <span id="clientCycleLastUpdated" class="text-[11px] text-slate-400">同步至教練後台以調節訓練強度</span>
+        </div>
+        <form id="clientCycleForm" class="grid grid-cols-1 sm:grid-cols-12 gap-3 items-end">
+          <div class="sm:col-span-3">
+            <label class="block text-xs font-medium text-slate-600 mb-1">月經週期第一天</label>
+            <input id="cycleStartDate" type="date" class="w-full px-3 py-2 rounded-xl border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-rose-400" />
+          </div>
+          <div class="sm:col-span-4">
+            <div class="flex items-center justify-between mb-1">
+              <label class="text-xs font-medium text-slate-600">今日疲倦度 (1-10分)</label>
+              <span id="cycleFatigueVal" class="text-xs font-bold text-rose-600">5 分</span>
+            </div>
+            <input id="cycleFatigue" type="range" min="1" max="10" value="5" class="w-full accent-rose-500 cursor-pointer" />
+          </div>
+          <div class="sm:col-span-3">
+            <label class="block text-xs font-medium text-slate-600 mb-1">身體感受備註</label>
+            <input id="cycleNote" type="text" placeholder="例如：輕微經痛 / 精神良好" class="w-full px-3 py-2 rounded-xl border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-rose-400" />
+          </div>
+          <div class="sm:col-span-2">
+            <button type="submit" class="w-full py-2 px-3 rounded-xl bg-rose-600 hover:bg-rose-700 text-white font-semibold text-xs sm:text-sm transition-colors">
+              更新狀態
+            </button>
+          </div>
+        </form>
+      </div>
+
       <!-- Client Sub-Tabs -->
       <div class="flex flex-wrap items-center gap-2 border-b border-slate-200 pb-3">
         <button data-client-tab="workout" class="client-tab-btn px-4 py-2 rounded-xl text-sm font-medium transition-colors tab-active">
@@ -593,6 +627,21 @@
               </div>
             </div>
 
+            <!-- Coach View: Female Cycle & Fatigue Status -->
+            <div id="coachCyclePanel" class="hidden mt-4 p-3.5 rounded-xl bg-rose-50/70 border border-rose-200 flex flex-wrap items-center justify-between gap-3">
+              <div>
+                <div class="flex items-center gap-2">
+                  <span class="text-xs font-bold text-rose-800">生理週期與疲倦度狀態</span>
+                  <span id="coachCyclePhaseBadge" class="px-2 py-0.5 rounded-full text-[11px] font-semibold bg-white text-rose-700 border border-rose-200">--</span>
+                </div>
+                <p id="coachCycleSummary" class="text-xs text-slate-700 mt-1">學員尚未記錄月經週期或疲倦度</p>
+              </div>
+              <div class="text-right">
+                <div class="text-[11px] text-slate-500">最新疲倦度</div>
+                <div id="coachCycleFatigueScore" class="text-lg font-bold text-rose-600">-- / 10</div>
+              </div>
+            </div>
+
             <!-- Coach Chart -->
             <div class="mt-4">
               <div class="flex items-center justify-between mb-2">
@@ -683,7 +732,7 @@
             <input id="newCPhone" type="tel" required placeholder="例如：98765432" class="w-full px-3 py-2 rounded-xl border border-slate-200 text-sm" />
           </div>
         </div>
-        <div class="grid grid-cols-3 gap-2.5">
+        <div class="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
           <div>
             <label class="block text-xs font-medium text-slate-600 mb-1">性別</label>
             <select id="newCGender" class="w-full px-3 py-2 rounded-xl border border-slate-200 text-sm bg-white">
@@ -698,6 +747,10 @@
           <div>
             <label class="block text-xs font-medium text-slate-600 mb-1">體重 (kg)</label>
             <input id="newCWeight" type="number" step="0.1" min="20" max="250" required placeholder="60.0" class="w-full px-3 py-2 rounded-xl border border-slate-200 text-sm" />
+          </div>
+          <div>
+            <label class="block text-xs font-medium text-slate-600 mb-1">體脂率 (%)</label>
+            <input id="newCBodyFat" type="number" step="0.1" min="3" max="70" required placeholder="25.0" class="w-full px-3 py-2 rounded-xl border border-slate-200 text-sm" />
           </div>
         </div>
         <div class="grid grid-cols-2 gap-3">
@@ -1273,6 +1326,61 @@
         };
       }
 
+      function getCyclePhaseInfo(startDateStr) {
+        if (!startDateStr) return { day: null, phase: '未設定經期日期', advice: '記錄後可協助教練調節訓練強度' };
+        const diffDays = Math.floor((new Date(todayStr) - new Date(startDateStr)) / (1000 * 60 * 60 * 24)) + 1;
+        if (diffDays < 1) return { day: null, phase: '日期設定於未來', advice: '請選擇最近一次經期第一天' };
+        const cycleDay = ((diffDays - 1) % 28) + 1;
+        if (cycleDay <= 5) return { day: cycleDay, phase: `經期第 ${cycleDay} 天（建議減量）`, advice: '可降低訓練強度、避免過度腹部壓迫與高衝擊' };
+        if (cycleDay <= 13) return { day: cycleDay, phase: `濾泡期（週期第 ${cycleDay} 天）`, advice: '體能與恢復力回升，適合逐步增加訓練負荷' };
+        if (cycleDay <= 16) return { day: cycleDay, phase: `排卵期（週期第 ${cycleDay} 天）`, advice: '力量表現佳，注意關節穩定與充分熱身' };
+        return { day: cycleDay, phase: `黃體期（週期第 ${cycleDay} 天）`, advice: '容易感到疲倦或水腫，可適度調整組數與休息時間' };
+      }
+
+      function renderClientCycleCard(c) {
+        const card = document.getElementById('clientCycleCard');
+        if (!card) return;
+        if (c.gender === '男') {
+          card.classList.add('hidden');
+          return;
+        }
+        card.classList.remove('hidden');
+        const cyc = c.cycleStatus || {};
+        document.getElementById('cycleStartDate').value = cyc.startDate || '';
+        const fatigue = cyc.fatigue || 5;
+        document.getElementById('cycleFatigue').value = fatigue;
+        document.getElementById('cycleFatigueVal').textContent = `${fatigue} 分`;
+        document.getElementById('cycleNote').value = cyc.note || '';
+        const info = getCyclePhaseInfo(cyc.startDate);
+        document.getElementById('clientCyclePhaseBadge').textContent = info.phase;
+        document.getElementById('clientCycleLastUpdated').textContent = cyc.updatedAt
+          ? `最後更新：${cyc.updatedAt} · ${info.advice}`
+          : info.advice;
+      }
+
+      function renderCoachCyclePanel(selected) {
+        const panel = document.getElementById('coachCyclePanel');
+        if (!panel) return;
+        if (selected.gender === '男') {
+          panel.classList.add('hidden');
+          return;
+        }
+        panel.classList.remove('hidden');
+        const cyc = selected.cycleStatus || {};
+        const info = getCyclePhaseInfo(cyc.startDate);
+        document.getElementById('coachCyclePhaseBadge').textContent = info.phase;
+        if (!cyc.startDate && !cyc.fatigue) {
+          document.getElementById('coachCycleSummary').textContent = '學員尚未記錄月經週期或疲倦度';
+          document.getElementById('coachCycleFatigueScore').textContent = '-- / 10';
+        } else {
+          const datePart = cyc.startDate ? `經期第一天：${cyc.startDate}` : '未填經期日期';
+          const notePart = cyc.note ? ` · 備註：${cyc.note}` : '';
+          const updPart = cyc.updatedAt ? `（${cyc.updatedAt} 更新）` : '';
+          document.getElementById('coachCycleSummary').textContent = `${datePart} · ${info.advice}${notePart} ${updPart}`;
+          document.getElementById('coachCycleFatigueScore').textContent = `${cyc.fatigue || '--'} / 10`;
+        }
+      }
+
       function renderClientView() {
         const c = getActiveClient();
         document.getElementById('clientGreeting').textContent = `你好，${c.name}`;
@@ -1324,6 +1432,7 @@
           badge.className = 'px-2.5 py-1 rounded-full text-xs font-medium bg-emerald-50 text-emerald-700';
         }
 
+        renderClientCycleCard(c);
         renderWorkoutLogs();
         renderNutritionLogs(totals);
         renderCalendarInto(c, 'clientCalendarGrid', 'clientCalMonthLabel', 'clientCalendarDayDetail');
@@ -1485,11 +1594,12 @@
         // Selected Client Details
         document.getElementById('coachSelectedName').textContent = selected.name;
         document.getElementById('coachSelectedPhone').textContent = selected.phone;
-        document.getElementById('coachSelectedGoal').textContent = `${selected.gender ? selected.gender + ' · ' : ''}${selected.height}cm · ${selected.weight}kg · ${selected.goal}`;
+        document.getElementById('coachSelectedGoal').textContent = `${selected.gender ? selected.gender + ' · ' : ''}${selected.height}cm · ${selected.weight}kg · 體脂 ${selected.bodyFat}% · ${selected.goal}`;
         const mt = selected.targets || { calories: 1500, protein: 110, fat: 50, carbs: 130 };
         document.getElementById('coachSelectedMacros').textContent = `飲食目標：${mt.calories} kcal（碳水 ${mt.carbs}g · 蛋白質 ${mt.protein}g · 脂肪 ${mt.fat}g）`;
         document.getElementById('coachSelectedSessions').textContent = `${selected.remainingSessions} 堂`;
 
+        renderCoachCyclePanel(selected);
         renderCoachChart(selected);
         renderCalendarInto(selected, 'coachCalendarGrid', 'coachCalMonthLabel', 'coachCalendarDayDetail');
         renderCoachClientLogs(selected);
@@ -1658,6 +1768,28 @@
         document.getElementById('cardioFields').classList.remove('hidden');
         document.getElementById('strengthFields').classList.add('hidden');
         document.getElementById('wCategory').value = '有氧訓練';
+      });
+
+      // Female Cycle & Fatigue Form
+      document.getElementById('cycleFatigue').addEventListener('input', (e) => {
+        document.getElementById('cycleFatigueVal').textContent = `${e.target.value} 分`;
+      });
+
+      document.getElementById('clientCycleForm').addEventListener('submit', (e) => {
+        e.preventDefault();
+        const c = getActiveClient();
+        const startDate = document.getElementById('cycleStartDate').value;
+        const fatigue = Number(document.getElementById('cycleFatigue').value) || 5;
+        const note = document.getElementById('cycleNote').value.trim();
+        c.cycleStatus = {
+          startDate,
+          fatigue,
+          note,
+          updatedAt: todayStr
+        };
+        saveState();
+        renderAll();
+        showToast('已更新生理週期與疲倦度，教練可即時查看');
       });
 
       // Submit Workout
@@ -1900,6 +2032,7 @@
         const gender = document.getElementById('newCGender').value;
         const height = Number(document.getElementById('newCHeight').value) || 165;
         const weight = Number(document.getElementById('newCWeight').value) || 60.0;
+        const bodyFat = Number(document.getElementById('newCBodyFat').value) || 25.0;
         const carbs = Number(document.getElementById('newCCarbs').value) || 130;
         const protein = Number(document.getElementById('newCProtein').value) || 110;
         const fat = Number(document.getElementById('newCFat').value) || 50;
@@ -1912,11 +2045,11 @@
           age: 28,
           height,
           weight,
-          bodyFat: 25.0,
+          bodyFat,
           remainingSessions: Number(document.getElementById('newCSessions').value) || 12,
           goal: document.getElementById('newCGoal').value.trim() || '健康體態管理',
           targets: { calories: cal, protein, fat, carbs },
-          weightHistory: [{ date: todayStr, weight, bodyFat: 25.0 }],
+          weightHistory: [{ date: todayStr, weight, bodyFat }],
           workouts: [],
           meals: [],
           sessionLogs: []
