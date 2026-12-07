@@ -514,10 +514,13 @@
           <div class="flex flex-wrap items-center justify-between gap-3 mb-4">
             <div>
               <h3 class="text-base font-bold text-slate-900">個人訓練月曆</h3>
-              <div class="flex flex-wrap items-center gap-3 mt-1.5 text-xs text-slate-600">
-                <span class="inline-flex items-center gap-1.5"><span class="w-3 h-3 rounded-full bg-blue-500"></span>下身訓練</span>
-                <span class="inline-flex items-center gap-1.5"><span class="w-3 h-3 rounded-full bg-emerald-500"></span>上身訓練</span>
-                <span class="inline-flex items-center gap-1.5"><span class="w-3 h-3 rounded-full bg-pink-500"></span>全身訓練</span>
+              <div class="flex flex-wrap items-center gap-x-3 gap-y-1.5 mt-1.5 text-xs text-slate-600">
+                <span class="inline-flex items-center gap-1"><span class="w-3 h-3 rounded-full bg-blue-500"></span>課堂下身</span>
+                <span class="inline-flex items-center gap-1"><span class="w-3 h-3 rounded-full bg-emerald-500"></span>課堂上身</span>
+                <span class="inline-flex items-center gap-1"><span class="w-3 h-3 rounded-full bg-purple-500"></span>課堂全身</span>
+                <span class="inline-flex items-center gap-1"><span class="w-3 h-3 rounded bg-amber-50 border-2 border-amber-400"></span>自主重訓</span>
+                <span class="inline-flex items-center gap-1"><span class="text-orange-500 font-bold">⚡</span>有氧訓練</span>
+                <span class="inline-flex items-center gap-1"><svg class="w-3 h-3 text-rose-500 inline" viewBox="0 0 24 24" fill="currentColor"><path d="M12 2.69l5.66 5.66a8 8 0 1 1-11.31 0z"/></svg><span class="border-b-2 border-rose-400 leading-tight">經期</span></span>
               </div>
             </div>
             <div class="flex items-center gap-2">
@@ -659,10 +662,13 @@
             <div class="flex flex-wrap items-center justify-between gap-3 mb-3">
               <div>
                 <h4 class="text-sm font-bold text-slate-900">學員訓練月曆</h4>
-                <div class="flex flex-wrap items-center gap-3 mt-1 text-[11px] text-slate-600">
-                  <span class="inline-flex items-center gap-1"><span class="w-2.5 h-2.5 rounded-full bg-blue-500"></span>下身訓練</span>
-                  <span class="inline-flex items-center gap-1"><span class="w-2.5 h-2.5 rounded-full bg-emerald-500"></span>上身訓練</span>
-                  <span class="inline-flex items-center gap-1"><span class="w-2.5 h-2.5 rounded-full bg-pink-500"></span>全身訓練</span>
+                <div class="flex flex-wrap items-center gap-x-2.5 gap-y-1 mt-1 text-[11px] text-slate-600">
+                  <span class="inline-flex items-center gap-1"><span class="w-2.5 h-2.5 rounded-full bg-blue-500"></span>課堂下身</span>
+                  <span class="inline-flex items-center gap-1"><span class="w-2.5 h-2.5 rounded-full bg-emerald-500"></span>課堂上身</span>
+                  <span class="inline-flex items-center gap-1"><span class="w-2.5 h-2.5 rounded-full bg-purple-500"></span>課堂全身</span>
+                  <span class="inline-flex items-center gap-1"><span class="w-2.5 h-2.5 rounded bg-amber-50 border border-amber-400"></span>自主重訓</span>
+                  <span class="inline-flex items-center gap-0.5"><span class="text-orange-500 font-bold">⚡</span>有氧</span>
+                  <span class="inline-flex items-center gap-0.5"><svg class="w-2.5 h-2.5 text-rose-500 inline" viewBox="0 0 24 24" fill="currentColor"><path d="M12 2.69l5.66 5.66a8 8 0 1 1-11.31 0z"/></svg><span class="border-b-2 border-rose-400 leading-tight">經期</span></span>
                 </div>
               </div>
               <div class="flex items-center gap-1.5">
@@ -915,7 +921,7 @@
             <select id="soBodyPart" class="w-full px-3 py-2 rounded-xl border border-slate-200 text-sm bg-white">
               <option value="lower">下身訓練（藍色）</option>
               <option value="upper">上身訓練（綠色）</option>
-              <option value="full">全身訓練（粉紅色）</option>
+              <option value="full">全身訓練（紫色）</option>
             </select>
           </div>
         </div>
@@ -1263,52 +1269,100 @@
         const daysInMonth = new Date(calYear, calMonth + 1, 0).getDate();
         const monthPrefix = `${calYear}-${String(calMonth + 1).padStart(2, '0')}-`;
 
-        // Map date -> { types: Set, items: [] }
+        // Map date -> { sessionTypes: Set, hasSelfStrength: bool, hasCardio: bool, periodDay: number|null, items: [] }
         const dayMap = {};
-        const addEntry = (date, type, summary) => {
-          if (!date || !date.startsWith(monthPrefix)) return;
-          if (!dayMap[date]) dayMap[date] = { types: new Set(), items: [] };
-          if (type) dayMap[date].types.add(type);
-          dayMap[date].items.push(summary);
+        const ensureDay = (date) => {
+          if (!dayMap[date]) {
+            dayMap[date] = { sessionTypes: new Set(), hasSelfStrength: false, hasCardio: false, periodDay: null, items: [] };
+          }
+          return dayMap[date];
         };
 
+        // 1. Coach sessions (solid blue / green / purple)
         (client.sessionLogs || []).forEach(sl => {
+          if (!sl.date || !sl.date.startsWith(monthPrefix)) return;
+          const d = ensureDay(sl.date);
           const bp = detectBodyPart(sl) || 'full';
+          d.sessionTypes.add(bp);
           const exText = (sl.exercises && sl.exercises.length)
             ? '：' + sl.exercises.map(ex => `${ex.name} ${ex.sets}組×${ex.reps}次 (${ex.weight}${ex.unit})`).join('、')
             : '';
-          addEntry(sl.date, bp, `【課堂】${sl.focus}${exText}`);
+          d.items.push(`【教練課堂】${sl.focus}${exText}`);
         });
 
+        // 2. Self workouts (light yellow border for strength, orange ⚡ for cardio)
         (client.workouts || []).forEach(w => {
-          if (w.fromSession) return; // already shown via sessionLog
-          const bp = detectBodyPart(w);
-          const desc = w.mode === 'cardio'
-            ? `${w.exercise} ${w.duration}分鐘`
-            : `${w.exercise} ${w.sets}組×${w.reps}次 (${w.weight}${w.unit})`;
-          addEntry(w.date, bp, `【自主】${desc}`);
+          if (w.fromSession || !w.date || !w.date.startsWith(monthPrefix)) return;
+          const d = ensureDay(w.date);
+          if (w.mode === 'cardio') {
+            d.hasCardio = true;
+            d.items.push(`【有氧 ⚡】${w.exercise} ${w.duration}分鐘${w.heartRate ? ` (心率 ${w.heartRate} bpm)` : ''}`);
+          } else {
+            d.hasSelfStrength = true;
+            d.items.push(`【自主重訓】${w.exercise} ${w.sets}組×${w.reps}次 (${w.weight}${w.unit})`);
+          }
         });
+
+        // 3. Menstrual cycle period days (Day 1 to 5 from recorded startDate)
+        const periodStart = client.gender !== '男' && client.cycleStatus && client.cycleStatus.startDate
+          ? client.cycleStatus.startDate
+          : '';
 
         const weekHeaders = ['日', '一', '二', '三', '四', '五', '六'];
         let html = weekHeaders.map(d => `<div class="text-[11px] font-semibold text-slate-400 py-1">${d}</div>`).join('');
         for (let i = 0; i < firstDay; i++) {
           html += `<div></div>`;
         }
+
+        const redDropSvg = `<svg class="w-2.5 h-2.5 text-rose-500 shrink-0" viewBox="0 0 24 24" fill="currentColor"><path d="M12 2.69l5.66 5.66a8 8 0 1 1-11.31 0z"/></svg>`;
+
         for (let day = 1; day <= daysInMonth; day++) {
           const dateStr = `${monthPrefix}${String(day).padStart(2, '0')}`;
           const info = dayMap[dateStr];
-          let cellCls = 'bg-slate-50 text-slate-700 hover:bg-slate-100 border-slate-200';
-          if (info) {
-            if (info.types.has('lower')) {
-              cellCls = 'bg-blue-500 text-white font-bold border-blue-600 shadow-sm hover:bg-blue-600';
-            } else if (info.types.has('upper')) {
-              cellCls = 'bg-emerald-500 text-white font-bold border-emerald-600 shadow-sm hover:bg-emerald-600';
-            } else if (info.types.has('full')) {
-              cellCls = 'bg-pink-500 text-white font-bold border-pink-600 shadow-sm hover:bg-pink-600';
+
+          let isPeriod = false;
+          let periodDayNum = null;
+          if (periodStart) {
+            const diff = Math.floor((new Date(dateStr) - new Date(periodStart)) / (1000 * 60 * 60 * 24));
+            if (diff >= 0 && diff < 5) {
+              isPeriod = true;
+              periodDayNum = diff + 1;
             }
           }
+
+          let cellCls = 'bg-slate-50 text-slate-700 hover:bg-slate-100 border border-slate-200';
+          let isSolidDark = false;
+          if (info && info.sessionTypes.size > 0) {
+            isSolidDark = true;
+            if (info.sessionTypes.has('lower')) {
+              cellCls = 'bg-blue-500 text-white font-bold border border-blue-600 shadow-sm hover:bg-blue-600';
+            } else if (info.sessionTypes.has('upper')) {
+              cellCls = 'bg-emerald-500 text-white font-bold border border-emerald-600 shadow-sm hover:bg-emerald-600';
+            } else {
+              cellCls = 'bg-purple-500 text-white font-bold border border-purple-600 shadow-sm hover:bg-purple-600';
+            }
+          } else if (info && info.hasSelfStrength) {
+            cellCls = 'bg-amber-50 text-amber-900 font-bold border-2 border-amber-400 hover:bg-amber-100';
+          }
+
           const isToday = dateStr === todayStr ? 'ring-2 ring-slate-900 ring-offset-1' : '';
-          html += `<button type="button" data-cal-date="${dateStr}" class="py-1.5 rounded-lg border text-xs transition-colors ${cellCls} ${isToday}">${day}</button>`;
+          const cardioBadge = (info && info.hasCardio)
+            ? `<span class="absolute top-0.5 right-0.5 text-[10px] leading-none ${isSolidDark ? 'bg-white/90 rounded px-0.5' : ''} text-orange-500 font-bold">⚡</span>`
+            : '';
+          const periodDrop = isPeriod
+            ? `<span class="absolute top-0.5 left-0.5 ${isSolidDark ? 'bg-white/90 rounded-full p-0.5' : ''}">${redDropSvg}</span>`
+            : '';
+          const periodLine = isPeriod
+            ? `<span class="absolute bottom-0 left-1 right-1 h-1 rounded-full bg-rose-400"></span>`
+            : '';
+
+          html += `
+            <button type="button" data-cal-date="${dateStr}" data-period-day="${periodDayNum || ''}" class="relative py-2 rounded-lg text-xs transition-colors ${cellCls} ${isToday}">
+              ${periodDrop}
+              <span>${day}</span>
+              ${cardioBadge}
+              ${periodLine}
+            </button>`;
         }
         grid.innerHTML = html;
 
@@ -1316,12 +1370,19 @@
           const btn = e.target.closest('[data-cal-date]');
           if (!btn || !detail) return;
           const d = btn.getAttribute('data-cal-date');
+          const pDay = btn.getAttribute('data-period-day');
           const info = dayMap[d];
-          if (!info) {
+          const lines = [];
+          if (pDay) {
+            lines.push(`<div class="py-0.5 text-rose-600 font-semibold">• 生理期第 ${pDay} 天</div>`);
+          }
+          if (info && info.items.length) {
+            info.items.forEach(it => lines.push(`<div class="py-0.5 text-slate-700">• ${it}</div>`));
+          }
+          if (lines.length === 0) {
             detail.innerHTML = `<span class="font-semibold text-slate-800">${d}</span>：當日未有訓練記錄。`;
           } else {
-            detail.innerHTML = `<div class="font-semibold text-slate-800 mb-1">${d} 訓練明細：</div>` +
-              info.items.map(it => `<div class="py-0.5 text-slate-700">• ${it}</div>`).join('');
+            detail.innerHTML = `<div class="font-semibold text-slate-800 mb-1">${d} 記錄明細：</div>` + lines.join('');
           }
         };
       }
