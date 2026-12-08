@@ -1122,6 +1122,22 @@
           </div>
         </div>
 
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label class="block text-xs font-medium text-slate-600 mb-1">上課時間</label>
+            <input id="soTime" type="time" value="19:00" class="w-full px-3 py-2 rounded-xl border border-slate-200 text-sm" />
+          </div>
+          <div>
+            <label class="block text-xs font-medium text-slate-600 mb-1">上課地點</label>
+            <select id="soLocation" class="w-full px-3 py-2 rounded-xl border border-slate-200 text-sm bg-white">
+              <option value="屯門">屯門</option>
+              <option value="元朗">元朗</option>
+              <option value="旺角">旺角</option>
+              <option value="其他">其他</option>
+            </select>
+          </div>
+        </div>
+
         <div>
           <label class="block text-xs font-medium text-slate-600 mb-1">訓練重點 / 備註</label>
           <input id="soFocus" type="text" placeholder="例如：下身力量提升 / 自主加練（選填）" class="w-full px-3 py-2 rounded-xl border border-slate-200 text-sm" />
@@ -1299,7 +1315,7 @@
               ],
               meals: [],
               sessionLogs: [
-                { id: 's31', date: '2026-11-25', bodyPart: 'upper', focus: '【上身訓練】第十六堂：屯門上身訓練', exercises: [] }
+                { id: 's31', date: '2026-11-25', time: '19:30', location: '屯門', bodyPart: 'upper', focus: '【上身訓練】第十六堂：屯門上身訓練', exercises: [] }
               ]
             }
           ]
@@ -1780,29 +1796,51 @@
           container.innerHTML = '<div class="text-center py-10 text-sm text-slate-400">教練尚未新增課堂記錄</div>';
           return;
         }
-        container.innerHTML = logs.map(sl => {
+
+        const tableRows = logs.map((sl, idx) => {
           const bp = detectBodyPart(sl) || 'full';
-          const exRows = (sl.exercises && sl.exercises.length)
-            ? `<div class="mt-2.5 grid grid-cols-1 sm:grid-cols-2 gap-2">` + sl.exercises.map(ex => `
-                <div class="px-3 py-2 rounded-xl bg-white border border-slate-200 flex items-center justify-between text-xs">
-                  <span class="font-semibold text-slate-800">${ex.name}</span>
-                  <span class="text-slate-600 font-medium">${ex.sets}組 × ${ex.reps}次 · ${ex.unit === '自重' ? '自重' : `${ex.weight}${ex.unit || 'kg'}`}</span>
-                </div>
-              `).join('') + `</div>`
-            : `<div class="mt-1.5 text-xs text-slate-400">此堂未填寫細項動作</div>`;
+          const timeStr = sl.time ? sl.time : '--';
+          const locStr = sl.location ? sl.location : '--';
+          const exListHtml = (sl.exercises && sl.exercises.length)
+            ? '<div class="mt-1 space-y-0.5">' + sl.exercises.map(ex => `<div class="text-xs text-slate-600">• ${ex.name}：${ex.sets}組 × ${ex.reps}次 (${ex.unit === '自重' ? '自重' : `${ex.weight}${ex.unit || 'kg'}`})</div>`).join('') + '</div>'
+            : '<div class="text-[11px] text-slate-400 mt-0.5">無細項動作</div>';
           return `
-            <div class="p-4 rounded-2xl border border-slate-200 bg-slate-50/70">
-              <div class="flex flex-wrap items-center justify-between gap-2">
-                <div class="flex items-center gap-2">
-                  ${getSessionBadgeHtml(bp)}
-                  <span class="text-xs font-bold text-slate-700">${sl.date}</span>
-                </div>
-              </div>
-              <div class="text-sm font-semibold text-slate-900 mt-1.5">${sl.focus}</div>
-              ${exRows}
-            </div>
+            <tr class="border-b border-slate-100 hover:bg-slate-50/80 align-top">
+              <td class="py-3 px-3 whitespace-nowrap text-xs">
+                <div class="font-bold text-slate-800">${sl.date}</div>
+                <div class="text-slate-500 mt-0.5">${timeStr}</div>
+              </td>
+              <td class="py-3 px-3 whitespace-nowrap">
+                <span class="inline-flex px-2 py-0.5 rounded-md text-xs font-semibold bg-slate-100 text-slate-700">${locStr}</span>
+              </td>
+              <td class="py-3 px-3 whitespace-nowrap">
+                ${getSessionBadgeHtml(bp)}
+              </td>
+              <td class="py-3 px-3 min-w-[220px]">
+                <div class="text-xs sm:text-sm font-semibold text-slate-900">${sl.focus}</div>
+                ${exListHtml}
+              </td>
+            </tr>
           `;
         }).join('');
+
+        container.innerHTML = `
+          <div class="overflow-x-auto rounded-xl border border-slate-200">
+            <table class="w-full text-left border-collapse">
+              <thead>
+                <tr class="bg-slate-50 border-b border-slate-200 text-[11px] font-bold text-slate-600 uppercase">
+                  <th class="py-2.5 px-3">日期 / 時間</th>
+                  <th class="py-2.5 px-3">地點</th>
+                  <th class="py-2.5 px-3">部位</th>
+                  <th class="py-2.5 px-3">課堂內容與動作明細</th>
+                </tr>
+              </thead>
+              <tbody class="bg-white divide-y divide-slate-100">
+                ${tableRows}
+              </tbody>
+            </table>
+          </div>
+        `;
       }
 
       function renderWorkoutLogs() {
@@ -2125,7 +2163,8 @@
                 <div class="min-w-0 flex-1">
                   <div class="flex flex-wrap items-center gap-2">
                     ${getSessionBadgeHtml(bp)}
-                    <span class="font-semibold text-slate-700">${sl.date}</span>
+                    <span class="font-semibold text-slate-700">${sl.date}${sl.time ? ' ' + sl.time : ''}</span>
+                    ${sl.location ? `<span class="px-2 py-0.5 rounded-md bg-slate-200/70 text-slate-700 text-[11px] font-semibold">${sl.location}</span>` : ''}
                   </div>
                   <div class="font-semibold text-slate-900 mt-1">${sl.focus}</div>
                   ${exHtml}
@@ -2876,6 +2915,8 @@
         const c = getCoachSelectedClient();
         if (!c) return;
         const date = document.getElementById('soDate').value || todayStr;
+        const time = document.getElementById('soTime').value || '';
+        const location = document.getElementById('soLocation').value || '';
         const bodyPart = document.getElementById('soBodyPart').value;
         const focus = document.getElementById('soFocus').value.trim();
         const deduct = document.getElementById('soDeductSession').checked;
@@ -2903,6 +2944,8 @@
           c.sessionLogs.unshift({
             id: sessionId,
             date,
+            time,
+            location,
             bodyPart,
             focus: `【${partLabel}】${focus || '教練課堂'}`,
             exercises
