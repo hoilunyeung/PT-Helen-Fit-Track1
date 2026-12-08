@@ -161,9 +161,12 @@
 
         <!-- Daily Calorie Progress -->
         <div class="lg:col-span-2 bg-white rounded-2xl p-5 border border-slate-200 shadow-sm flex flex-col justify-between">
-          <div class="flex items-center justify-between">
+          <div class="flex flex-wrap items-center justify-between gap-2">
             <div>
-              <h3 class="text-sm font-semibold text-slate-900">今日熱量與三大營養素目標</h3>
+              <div class="flex items-center gap-2">
+                <h3 class="text-sm font-semibold text-slate-900">每日熱量與三大營養素目標</h3>
+                <input id="summaryDatePicker" type="date" class="px-2 py-0.5 rounded-lg border border-slate-200 text-xs text-slate-700 bg-slate-50 focus:outline-none focus:ring-2 focus:ring-emerald-500" />
+              </div>
               <p id="macroTargetSubtitle" class="text-xs text-slate-500 mt-0.5">目標：1450 kcal</p>
             </div>
             <span id="calorieStatusBadge" class="px-2.5 py-1 rounded-full text-xs font-medium bg-emerald-50 text-emerald-700">達標中</span>
@@ -290,6 +293,8 @@
                   <option value="自主訓練(胸膊)">自主訓練 (胸膊)</option>
                   <option value="自主訓練(背)">自主訓練 (背)</option>
                   <option value="自主訓練(臀腿)">自主訓練 (臀腿)</option>
+                  <option value="自主訓練(手臂)">自主訓練 (手臂)</option>
+                  <option value="自主訓練(核心/腹部)">自主訓練 (核心/腹部)</option>
                   <option value="自主訓練(全身)">自主訓練 (全身)</option>
                   <option value="有氧訓練">有氧訓練</option>
                 </select>
@@ -316,27 +321,45 @@
                     <option value="髖外展 (Hip Abduction)">髖外展 (Hip Abduction)</option>
                     <option value="繩索後踢 (Cable Kickback)">繩索後踢 (Cable Kickback)</option>
                   </optgroup>
-                  <optgroup label="上身訓練 (背部 / 胸膊 / 手臂)">
-                    <option value="滑輪下拉 (Lat Pull Down)">滑輪下拉 (Lat Pull Down)</option>
-                    <option value="窄握划船 (Seated Row)">窄握划船 (Seated Row)</option>
+                  <optgroup label="背部訓練 (含 T-Bar / 各類划船)">
+                    <option value="T-Bar 划船 (T-Bar Row)">T-Bar 划船 (T-Bar Row)</option>
+                    <option value="槓鈴俯身划船 (Barbell Row)">槓鈴俯身划船 (Barbell Row)</option>
+                    <option value="坐姿纜繩划船 (Cable Seated Row)">坐姿纜繩划船 (Cable Seated Row)</option>
+                    <option value="窄握划船 (Close-Grip Seated Row)">窄握划船 (Close-Grip Seated Row)</option>
                     <option value="單臂啞鈴划船 (Dumbbell Row)">單臂啞鈴划船 (Dumbbell Row)</option>
+                    <option value="器械坐姿划船 (Machine Row)">器械坐姿划船 (Machine Row)</option>
+                    <option value="滑輪下拉 (Lat Pull Down)">滑輪下拉 (Lat Pull Down)</option>
                     <option value="直臂下拉 (Pull Over)">直臂下拉 (Pull Over)</option>
                     <option value="輔助引體上升 (Assisted Pull Up)">輔助引體上升 (Assisted Pull Up)</option>
                     <option value="面拉 (Face Pull)">面拉 (Face Pull)</option>
                     <option value="反向飛鳥 (Reverse Fly)">反向飛鳥 (Reverse Fly)</option>
+                  </optgroup>
+                  <optgroup label="胸膊訓練">
                     <option value="水平胸推 (Chest Press)">水平胸推 (Chest Press)</option>
                     <option value="上斜胸推 (Incline Chest Press)">上斜胸推 (Incline Chest Press)</option>
                     <option value="坐姿夾胸機 (Pec Deck Fly)">坐姿夾胸機 (Pec Deck Fly)</option>
                     <option value="啞鈴肩推 (Shoulder Press)">啞鈴肩推 (Shoulder Press)</option>
                     <option value="側平舉 (Lateral Raise)">側平舉 (Lateral Raise)</option>
-                    <option value="二頭肌彎舉 (Bicep Curl)">二頭肌彎舉 (Bicep Curl)</option>
-                    <option value="三頭下壓 (Tricep Pushdown)">三頭下壓 (Tricep Pushdown)</option>
                   </optgroup>
-                  <optgroup label="全身 / 核心">
+                  <optgroup label="手臂訓練 (二頭 / 三頭)">
+                    <option value="啞鈴二頭彎舉 (Dumbbell Bicep Curl)">啞鈴二頭彎舉 (Dumbbell Bicep Curl)</option>
+                    <option value="槓鈴彎舉 (Barbell Curl)">槓鈴彎舉 (Barbell Curl)</option>
+                    <option value="鎚式彎舉 (Hammer Curl)">鎚式彎舉 (Hammer Curl)</option>
+                    <option value="牧師凳彎舉 (Preacher Curl)">牧師凳彎舉 (Preacher Curl)</option>
+                    <option value="三頭下壓 (Tricep Pushdown)">三頭下壓 (Tricep Pushdown)</option>
+                    <option value="過頭三頭臂屈伸 (Overhead Tricep Extension)">過頭三頭臂屈伸 (Overhead Tricep Extension)</option>
+                    <option value="仰臥臂屈伸 (Skull Crusher)">仰臥臂屈伸 (Skull Crusher)</option>
+                  </optgroup>
+                  <optgroup label="核心 / 腹部 / 全身">
+                    <option value="捲腹 (Crunch)">捲腹 (Crunch)</option>
+                    <option value="纜繩捲腹 (Cable Crunch)">纜繩捲腹 (Cable Crunch)</option>
+                    <option value="懸垂抬腿 (Hanging Leg Raise)">懸垂抬腿 (Hanging Leg Raise)</option>
+                    <option value="俄羅斯轉體 (Russian Twist)">俄羅斯轉體 (Russian Twist)</option>
+                    <option value="死蟲式 (Dead Bug)">死蟲式 (Dead Bug)</option>
+                    <option value="棒式支撐 (Plank)">棒式支撐 (Plank)</option>
+                    <option value="健腹輪 (Ab Wheel Rollout)">健腹輪 (Ab Wheel Rollout)</option>
                     <option value="壺鈴擺盪 (Kettlebell Swing)">壺鈴擺盪 (Kettlebell Swing)</option>
                     <option value="農夫走路 (Farmer Walk)">農夫走路 (Farmer Walk)</option>
-                    <option value="棒式支撐 (Plank)">棒式支撐 (Plank)</option>
-                    <option value="懸垂抬腿 (Hanging Leg Raise)">懸垂抬腿 (Hanging Leg Raise)</option>
                   </optgroup>
                 </select>
                 <input id="wExercise" type="text" placeholder="或直接在此自行輸入動作名稱..." class="w-full px-3 py-2 rounded-xl border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500" />
@@ -428,7 +451,52 @@
       <!-- Tab 2: Nutrition Tracker -->
       <div id="clientTabNutrition" class="hidden grid grid-cols-1 lg:grid-cols-12 gap-6">
         <div class="lg:col-span-5 bg-white rounded-2xl p-5 border border-slate-200 shadow-sm h-fit">
-          <h3 class="text-base font-bold text-slate-900 mb-4">記錄每日飲食</h3>
+          <div class="flex items-center justify-between mb-3">
+            <h3 class="text-base font-bold text-slate-900">記錄每日飲食</h3>
+            <button id="btnToggleLabelCalc" type="button" class="px-2.5 py-1 rounded-lg bg-amber-50 hover:bg-amber-100 text-amber-800 border border-amber-200 text-xs font-semibold transition-colors">
+              按 100g 標籤換算
+            </button>
+          </div>
+
+          <!-- Favorite / Common Meals Quick Picker -->
+          <div class="mb-3.5 p-3 rounded-xl bg-slate-50 border border-slate-200">
+            <div class="text-[11px] font-semibold text-slate-600 mb-1.5">⭐ 常吃餐點 / 我的最愛（點擊一鍵帶入）</div>
+            <div id="favoriteMealsBar" class="flex flex-wrap gap-1.5"></div>
+          </div>
+
+          <!-- 100g Nutrition Label Calculator -->
+          <div id="labelCalcPanel" class="hidden mb-3.5 p-3 rounded-xl bg-amber-50/70 border border-amber-200 space-y-2.5">
+            <div class="flex items-center justify-between">
+              <span class="text-xs font-bold text-amber-900">營養標籤換算器（輸入每 100g 數值）</span>
+              <span class="text-[11px] text-amber-700">自動計算實際克數</span>
+            </div>
+            <div class="grid grid-cols-5 gap-1.5">
+              <div>
+                <label class="block text-[10px] text-slate-600 mb-0.5">每100g熱量</label>
+                <input id="lcCal100" type="number" step="0.1" min="0" placeholder="kcal" class="w-full px-2 py-1.5 rounded-lg border border-amber-200 text-xs bg-white" />
+              </div>
+              <div>
+                <label class="block text-[10px] text-slate-600 mb-0.5">蛋白(g)</label>
+                <input id="lcPro100" type="number" step="0.1" min="0" placeholder="P" class="w-full px-2 py-1.5 rounded-lg border border-amber-200 text-xs bg-white" />
+              </div>
+              <div>
+                <label class="block text-[10px] text-slate-600 mb-0.5">脂肪(g)</label>
+                <input id="lcFat100" type="number" step="0.1" min="0" placeholder="F" class="w-full px-2 py-1.5 rounded-lg border border-amber-200 text-xs bg-white" />
+              </div>
+              <div>
+                <label class="block text-[10px] text-slate-600 mb-0.5">碳水(g)</label>
+                <input id="lcCarb100" type="number" step="0.1" min="0" placeholder="C" class="w-full px-2 py-1.5 rounded-lg border border-amber-200 text-xs bg-white" />
+              </div>
+              <div>
+                <label class="block text-[10px] font-bold text-amber-900 mb-0.5">食用(g)</label>
+                <input id="lcGrams" type="number" step="0.1" min="0" placeholder="15" class="w-full px-2 py-1.5 rounded-lg border-2 border-amber-400 text-xs bg-white font-bold" />
+              </div>
+            </div>
+            <button id="btnApplyLabelCalc" type="button" class="w-full py-1.5 rounded-lg bg-amber-600 hover:bg-amber-700 text-white text-xs font-semibold transition-colors">
+              計算並填入下方欄位
+            </button>
+          </div>
+
           <form id="nutritionForm" class="space-y-3.5">
             <div class="grid grid-cols-2 gap-3">
               <div>
@@ -489,16 +557,21 @@
               </div>
             </div>
 
-            <button type="submit" class="w-full py-2.5 px-4 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-semibold text-sm transition-colors flex items-center justify-center gap-2">
-              <i data-lucide="utensils" class="w-4 h-4"></i>
-              新增飲食記錄
-            </button>
+            <div class="flex gap-2">
+              <button type="submit" class="flex-1 py-2.5 px-4 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-semibold text-sm transition-colors flex items-center justify-center gap-2">
+                <i data-lucide="utensils" class="w-4 h-4"></i>
+                新增飲食記錄
+              </button>
+              <button id="btnSaveFavoriteMeal" type="button" class="px-3.5 py-2.5 rounded-xl border border-amber-300 bg-amber-50 hover:bg-amber-100 text-amber-800 font-semibold text-xs transition-colors shrink-0">
+                ⭐ 存為常吃
+              </button>
+            </div>
           </form>
         </div>
 
         <div class="lg:col-span-7 space-y-6">
           <div class="bg-white rounded-2xl p-5 border border-slate-200 shadow-sm">
-            <h3 class="text-base font-bold text-slate-900 mb-3">今日營養素熱量分佈</h3>
+            <h3 id="macroChartTitle" class="text-base font-bold text-slate-900 mb-3">當日營養素熱量分佈</h3>
             <div class="relative h-60">
               <canvas id="macroChart"></canvas>
             </div>
@@ -820,6 +893,48 @@
     </div>
   </div>
 
+  <!-- Reset Demo Confirmation Modal -->
+  <div id="resetConfirmModal" class="hidden fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl max-w-sm w-full p-6 shadow-2xl border-2 border-rose-200">
+      <div class="flex items-center justify-between mb-3">
+        <h3 class="text-lg font-bold text-rose-600">危險操作：重設所有資料</h3>
+        <button id="btnCloseResetModal" type="button" class="text-slate-400 hover:text-slate-600 text-xl leading-none">×</button>
+      </div>
+      <p class="text-xs text-slate-600 mb-3 leading-relaxed">此操作會將所有學員、訓練、飲食與堂數重設為初始狀態，並覆蓋 Google Sheets 雲端資料，無法復原。</p>
+      <form id="resetConfirmForm" class="space-y-3">
+        <div>
+          <label class="block text-xs font-semibold text-slate-700 mb-1">請輸入確認碼 <code class="bg-rose-50 text-rose-700 px-1.5 py-0.5 rounded">981052</code> 以繼續</label>
+          <input id="resetCodeInput" type="password" required placeholder="請輸入教練確認碼" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-rose-500" />
+        </div>
+        <div class="flex gap-2">
+          <button id="btnCancelResetModal" type="button" class="flex-1 py-2 rounded-xl border border-slate-200 hover:bg-slate-50 text-slate-700 text-xs font-semibold">取消</button>
+          <button type="submit" class="flex-1 py-2 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-xs font-semibold">確認重設</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Cloud Sync Error Alert Modal (No Silent Failures) -->
+  <div id="syncErrorModal" class="hidden fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl max-w-sm w-full p-6 shadow-2xl border-2 border-rose-500">
+      <div class="flex items-center gap-2.5 mb-3">
+        <div class="w-9 h-9 rounded-xl bg-rose-100 text-rose-600 flex items-center justify-center shrink-0">
+          <i data-lucide="alert-triangle" class="w-5 h-5"></i>
+        </div>
+        <h3 class="text-base font-bold text-rose-700">雲端同步失敗！資料尚未上傳</h3>
+      </div>
+      <p id="syncErrorDetail" class="text-xs text-slate-600 mb-4 leading-relaxed">你的資料暫時只儲存在此裝置，尚未成功寫入 Google Sheets。請檢查手機網絡連線（建議用 Safari / Chrome 開啟，避免使用微信或 IG 內建瀏覽器），然後點擊下方重試。</p>
+      <div class="flex flex-col gap-2">
+        <button id="btnRetrySyncPush" type="button" class="w-full py-2.5 rounded-xl bg-rose-600 hover:bg-rose-700 text-white font-semibold text-sm transition-colors">
+          立即重試上傳
+        </button>
+        <button id="btnDismissSyncError" type="button" class="w-full py-2 rounded-xl border border-slate-200 hover:bg-slate-50 text-slate-600 font-medium text-xs transition-colors">
+          暫時關閉（資料仍保留在本機）
+        </button>
+      </div>
+    </div>
+  </div>
+
   <!-- Delete Client Confirmation Modal -->
   <div id="deleteClientModal" class="hidden fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-sm flex items-center justify-center p-4">
     <div class="bg-white rounded-2xl max-w-sm w-full p-6 shadow-xl">
@@ -863,6 +978,59 @@
         </div>
         <button type="submit" class="w-full py-2.5 rounded-xl bg-sky-600 hover:bg-sky-700 text-white font-semibold text-sm transition-colors">
           儲存體態記錄
+        </button>
+      </form>
+    </div>
+  </div>
+
+  <!-- Client Edit Meal Modal -->
+  <div id="editMealModal" class="hidden fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl max-w-md w-full p-6 shadow-xl">
+      <div class="flex items-center justify-between mb-4">
+        <h3 class="text-lg font-bold text-slate-900">修改飲食記錄</h3>
+        <button id="btnCloseEditMeal" type="button" class="text-slate-400 hover:text-slate-600 text-xl leading-none">×</button>
+      </div>
+      <form id="editMealForm" class="space-y-3">
+        <input id="emId" type="hidden" />
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label class="block text-xs font-medium text-slate-600 mb-1">日期</label>
+            <input id="emDate" type="date" required class="w-full px-3 py-2 rounded-xl border border-slate-200 text-sm" />
+          </div>
+          <div>
+            <label class="block text-xs font-medium text-slate-600 mb-1">餐別</label>
+            <select id="emMealType" class="w-full px-3 py-2 rounded-xl border border-slate-200 text-sm bg-white">
+              <option value="早餐">早餐</option>
+              <option value="午餐">午餐</option>
+              <option value="下午茶 / 練後">下午茶 / 練後</option>
+              <option value="晚餐">晚餐</option>
+            </select>
+          </div>
+        </div>
+        <div>
+          <label class="block text-xs font-medium text-slate-600 mb-1">食物內容描述</label>
+          <input id="emDesc" type="text" required class="w-full px-3 py-2 rounded-xl border border-slate-200 text-sm" />
+        </div>
+        <div class="grid grid-cols-4 gap-2">
+          <div>
+            <label class="block text-[11px] font-medium text-slate-600 mb-1">熱量</label>
+            <input id="emCal" type="number" min="0" required class="w-full px-2 py-2 rounded-xl border border-slate-200 text-sm" />
+          </div>
+          <div>
+            <label class="block text-[11px] font-medium text-slate-600 mb-1">蛋白(g)</label>
+            <input id="emPro" type="number" step="0.1" min="0" required class="w-full px-2 py-2 rounded-xl border border-slate-200 text-sm" />
+          </div>
+          <div>
+            <label class="block text-[11px] font-medium text-slate-600 mb-1">脂肪(g)</label>
+            <input id="emFat" type="number" step="0.1" min="0" required class="w-full px-2 py-2 rounded-xl border border-slate-200 text-sm" />
+          </div>
+          <div>
+            <label class="block text-[11px] font-medium text-slate-600 mb-1">碳水(g)</label>
+            <input id="emCarb" type="number" step="0.1" min="0" required class="w-full px-2 py-2 rounded-xl border border-slate-200 text-sm" />
+          </div>
+        </div>
+        <button type="submit" class="w-full py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-semibold text-sm transition-colors">
+          儲存修改
         </button>
       </form>
     </div>
@@ -989,8 +1157,18 @@
             <option value="臀推 (Hip Thrust)"></option>
             <option value="腿推舉 (Leg Press)"></option>
             <option value="髖外展 (Hip Abduction)"></option>
+            <option value="T-Bar 划船 (T-Bar Row)"></option>
+            <option value="槓鈴俯身划船 (Barbell Row)"></option>
+            <option value="坐姿纜繩划船 (Cable Seated Row)"></option>
+            <option value="單臂啞鈴划船 (Dumbbell Row)"></option>
+            <option value="器械坐姿划船 (Machine Row)"></option>
             <option value="滑輪下拉 (Lat Pull Down)"></option>
             <option value="窄握划船 (Seated Row)"></option>
+            <option value="啞鈴二頭彎舉 (Dumbbell Bicep Curl)"></option>
+            <option value="鎚式彎舉 (Hammer Curl)"></option>
+            <option value="纜繩捲腹 (Cable Crunch)"></option>
+            <option value="捲腹 (Crunch)"></option>
+            <option value="棒式支撐 (Plank)"></option>
             <option value="直臂下拉 (Pull Over)"></option>
             <option value="輔助引體上升 (Assisted Pull Up)"></option>
             <option value="面拉 (Face Pull)"></option>
@@ -1214,28 +1392,44 @@
         }
       }
 
-      async function pushToCloud(silent = true) {
+      let lastFailedPayload = null;
+
+      async function sendPayloadToCloud(payload) {
         const url = getSyncUrl();
-        if (!url) return;
+        if (!url) return true;
         updateSyncBadge('syncing');
         try {
-          await fetch(url, {
+          const res = await fetch(url, {
             method: 'POST',
             headers: { 'Content-Type': 'text/plain;charset=utf-8' },
-            body: JSON.stringify({ action: 'saveAll', clients: state.clients })
+            body: JSON.stringify(payload)
           });
+          if (!res.ok) throw new Error('HTTP ' + res.status);
+          lastFailedPayload = null;
           updateSyncBadge('ok');
+          return true;
         } catch (err) {
+          lastFailedPayload = payload;
           updateSyncBadge('error');
-          if (!silent) showToast('雲端儲存失敗，資料已暫存於本機', 'error');
+          const modal = document.getElementById('syncErrorModal');
+          if (modal) modal.classList.remove('hidden');
+          if (window.lucide) lucide.createIcons();
+          return false;
         }
       }
 
-      function saveState() {
+      async function pushToCloud(silent = true, targetClient = null) {
+        const payload = targetClient
+          ? { action: 'saveClient', client: targetClient }
+          : { action: 'saveAll', clients: state.clients };
+        return sendPayloadToCloud(payload);
+      }
+
+      function saveState(targetClient = null) {
         try {
           localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
         } catch (e) {}
-        pushToCloud(true);
+        pushToCloud(true, targetClient);
       }
 
       function getActiveClient() {
@@ -1525,8 +1719,15 @@
         const recentWorkoutsCount = recentDaySet.size;
         document.getElementById('clientWeeklyWorkouts').textContent = `${recentWorkoutsCount} 次`;
 
-        // Nutrition Summary for Today
-        const todayMeals = c.meals.filter(m => m.date === todayStr);
+        // Nutrition Summary for Selected Date
+        const picker = document.getElementById('summaryDatePicker');
+        if (picker && !picker.value) picker.value = todayStr;
+        const selectedSummaryDate = (picker && picker.value) ? picker.value : todayStr;
+        const todayMeals = c.meals.filter(m => m.date === selectedSummaryDate);
+        const chartTitleEl = document.getElementById('macroChartTitle');
+        if (chartTitleEl) {
+          chartTitleEl.textContent = `${selectedSummaryDate === todayStr ? '今日' : selectedSummaryDate} 營養素熱量分佈`;
+        }
         const totals = todayMeals.reduce((acc, m) => {
           acc.cal += Number(m.calories) || 0;
           acc.pro += Number(m.protein) || 0;
@@ -1559,6 +1760,7 @@
         renderClientCycleCard(c);
         renderWorkoutLogs();
         renderClientSessionLogs(c);
+        renderFavoriteMealsBar(c);
         renderNutritionLogs(totals);
         renderCalendarInto(c, 'clientCalendarGrid', 'clientCalMonthLabel', 'clientCalendarDayDetail');
         renderProgramCards();
@@ -1647,12 +1849,32 @@
         }).join('');
       }
 
+      function renderFavoriteMealsBar(c) {
+        const bar = document.getElementById('favoriteMealsBar');
+        if (!bar) return;
+        const favs = c.favoriteMeals || [
+          { id: 'fav_1', mealType: '早餐', desc: '0% 希臘優格 150g + 藍莓 + 堅果 10g', calories: 230, protein: 19, fat: 6, carbs: 22 }
+        ];
+        if (!favs.length) {
+          bar.innerHTML = '<span class="text-[11px] text-slate-400">尚未儲存常吃餐點，填寫下方後按「⭐ 存為常吃」即可加入</span>';
+          return;
+        }
+        bar.innerHTML = favs.map(f => `
+          <div class="inline-flex items-center rounded-lg border border-amber-300 bg-white overflow-hidden">
+            <button data-use-fav="${f.id}" type="button" class="px-2.5 py-1 text-[11px] font-medium text-slate-700 hover:bg-amber-50 transition-colors">
+              ${f.mealType}：${f.desc.slice(0, 14)}${f.desc.length > 14 ? '...' : ''} (${f.calories}kcal)
+            </button>
+            <button data-del-fav="${f.id}" type="button" class="px-1.5 py-1 text-[11px] text-slate-400 hover:text-rose-600 border-l border-amber-200" title="移除常吃">×</button>
+          </div>
+        `).join('');
+      }
+
       function renderNutritionLogs(totals) {
         const c = getActiveClient();
         const list = document.getElementById('nutritionLogList');
 
         if (c.meals.length === 0) {
-          list.innerHTML = `<div class="text-center py-8 text-sm text-slate-400">今日尚未新增飲食記錄</div>`;
+          list.innerHTML = `<div class="text-center py-8 text-sm text-slate-400">尚未新增飲食記錄</div>`;
         } else {
           list.innerHTML = c.meals.map(m => `
             <div class="p-3.5 rounded-xl border border-slate-200 bg-slate-50/50 flex items-start justify-between gap-3">
@@ -1669,9 +1891,14 @@
                   </div>
                 </div>
               </div>
-              <button data-del-meal="${m.id}" type="button" class="text-slate-400 hover:text-rose-600 p-1 rounded-lg shrink-0">
-                <i data-lucide="trash-2" class="w-4 h-4"></i>
-              </button>
+              <div class="flex items-center gap-1.5 shrink-0">
+                <button data-edit-meal="${m.id}" type="button" class="px-2 py-1 rounded-lg border border-slate-200 bg-white hover:bg-slate-100 text-slate-700 text-[11px] font-semibold transition-colors">
+                  修改
+                </button>
+                <button data-del-meal="${m.id}" type="button" class="px-2 py-1 rounded-lg border border-rose-200 bg-rose-50 hover:bg-rose-100 text-rose-700 text-[11px] font-semibold transition-colors">
+                  刪除
+                </button>
+              </div>
             </div>
           `).join('');
         }
@@ -1984,7 +2211,7 @@
           note,
           updatedAt: todayStr
         };
-        saveState();
+        saveState(c);
         renderAll();
         showToast('已更新生理週期與疲倦度，教練可即時查看');
       });
@@ -2031,7 +2258,7 @@
         }
 
         document.getElementById('wNotes').value = '';
-        saveState();
+        saveState(c);
         renderAll();
         showToast('已儲存訓練記錄');
       });
@@ -2043,7 +2270,7 @@
         const id = btn.getAttribute('data-del-workout');
         const c = getActiveClient();
         c.workouts = c.workouts.filter(w => w.id !== id);
-        saveState();
+        saveState(c);
         renderAll();
         showToast('已刪除訓練記錄');
       });
@@ -2151,20 +2378,144 @@
         document.getElementById('nDate').value = todayStr;
         pendingImageData = '';
         document.getElementById('nImagePreviewBox').classList.add('hidden');
-        saveState();
+        saveState(c);
         renderAll();
         showToast('已新增飲食記錄');
       });
 
-      document.getElementById('nutritionLogList').addEventListener('click', (e) => {
-        const btn = e.target.closest('[data-del-meal]');
-        if (!btn) return;
-        const id = btn.getAttribute('data-del-meal');
+      // Summary Date Picker
+      document.getElementById('summaryDatePicker').addEventListener('change', () => {
+        renderClientView();
+      });
+
+      // 100g Nutrition Label Calculator
+      document.getElementById('btnToggleLabelCalc').addEventListener('click', () => {
+        document.getElementById('labelCalcPanel').classList.toggle('hidden');
+      });
+      document.getElementById('btnApplyLabelCalc').addEventListener('click', () => {
+        const g = Number(document.getElementById('lcGrams').value) || 0;
+        if (g <= 0) {
+          showToast('請輸入實際食用克數', 'error');
+          return;
+        }
+        const pro = ((Number(document.getElementById('lcPro100').value) || 0) / 100) * g;
+        const fat = ((Number(document.getElementById('lcFat100').value) || 0) / 100) * g;
+        const carb = ((Number(document.getElementById('lcCarb100').value) || 0) / 100) * g;
+        let cal = ((Number(document.getElementById('lcCal100').value) || 0) / 100) * g;
+        if (cal === 0 && (pro + fat + carb) > 0) {
+          cal = pro * 4 + fat * 9 + carb * 4;
+        }
+        document.getElementById('nCal').value = Math.round(cal);
+        document.getElementById('nPro').value = pro.toFixed(1);
+        document.getElementById('nFat').value = fat.toFixed(1);
+        document.getElementById('nCarb').value = carb.toFixed(1);
+        showToast(`已按 ${g}g 換算並填入營養數值`);
+      });
+
+      // Favorite Meals (Save, Use, Delete)
+      document.getElementById('btnSaveFavoriteMeal').addEventListener('click', () => {
+        const desc = document.getElementById('nFoodDesc').value.trim();
+        if (!desc) {
+          showToast('請先輸入食物描述與營養數值再存為常吃', 'error');
+          return;
+        }
         const c = getActiveClient();
-        c.meals = c.meals.filter(m => m.id !== id);
-        saveState();
+        if (!c.favoriteMeals) c.favoriteMeals = [];
+        c.favoriteMeals.unshift({
+          id: 'fav_' + Date.now(),
+          mealType: document.getElementById('nMealType').value,
+          desc,
+          calories: Number(document.getElementById('nCal').value) || 0,
+          protein: Number(document.getElementById('nPro').value) || 0,
+          fat: Number(document.getElementById('nFat').value) || 0,
+          carbs: Number(document.getElementById('nCarb').value) || 0
+        });
+        saveState(c);
+        renderFavoriteMealsBar(c);
+        showToast('已加入常吃餐點');
+      });
+
+      document.getElementById('favoriteMealsBar').addEventListener('click', (e) => {
+        const c = getActiveClient();
+        if (!c.favoriteMeals) {
+          c.favoriteMeals = [
+            { id: 'fav_1', mealType: '早餐', desc: '0% 希臘優格 150g + 藍莓 + 堅果 10g', calories: 230, protein: 19, fat: 6, carbs: 22 }
+          ];
+        }
+        const useBtn = e.target.closest('[data-use-fav]');
+        if (useBtn) {
+          const fid = useBtn.getAttribute('data-use-fav');
+          const fav = c.favoriteMeals.find(f => f.id === fid);
+          if (!fav) return;
+          document.getElementById('nMealType').value = fav.mealType;
+          document.getElementById('nFoodDesc').value = fav.desc;
+          document.getElementById('nCal').value = fav.calories;
+          document.getElementById('nPro').value = fav.protein;
+          document.getElementById('nFat').value = fav.fat;
+          document.getElementById('nCarb').value = fav.carbs;
+          showToast('已帶入常吃餐點');
+          return;
+        }
+        const delBtn = e.target.closest('[data-del-fav]');
+        if (delBtn) {
+          const fid = delBtn.getAttribute('data-del-fav');
+          c.favoriteMeals = c.favoriteMeals.filter(f => f.id !== fid);
+          saveState(c);
+          renderFavoriteMealsBar(c);
+          showToast('已移除常吃餐點');
+        }
+      });
+
+      // Edit & Delete Meals in Client View
+      document.getElementById('nutritionLogList').addEventListener('click', (e) => {
+        const c = getActiveClient();
+        const editBtn = e.target.closest('[data-edit-meal]');
+        if (editBtn) {
+          const mid = editBtn.getAttribute('data-edit-meal');
+          const m = c.meals.find(item => item.id === mid);
+          if (!m) return;
+          document.getElementById('emId').value = m.id;
+          document.getElementById('emDate').value = m.date;
+          document.getElementById('emMealType').value = m.mealType;
+          document.getElementById('emDesc').value = m.desc;
+          document.getElementById('emCal').value = m.calories;
+          document.getElementById('emPro').value = m.protein;
+          document.getElementById('emFat').value = m.fat;
+          document.getElementById('emCarb').value = m.carbs;
+          document.getElementById('editMealModal').classList.remove('hidden');
+          return;
+        }
+        const delBtn = e.target.closest('[data-del-meal]');
+        if (delBtn) {
+          const id = delBtn.getAttribute('data-del-meal');
+          c.meals = c.meals.filter(m => m.id !== id);
+          saveState(c);
+          renderAll();
+          showToast('已刪除飲食記錄');
+        }
+      });
+
+      document.getElementById('btnCloseEditMeal').addEventListener('click', () => {
+        document.getElementById('editMealModal').classList.add('hidden');
+      });
+
+      document.getElementById('editMealForm').addEventListener('submit', (e) => {
+        e.preventDefault();
+        const c = getActiveClient();
+        const mid = document.getElementById('emId').value;
+        const m = c.meals.find(item => item.id === mid);
+        if (!m) return;
+        m.date = document.getElementById('emDate').value || todayStr;
+        m.mealType = document.getElementById('emMealType').value;
+        m.desc = document.getElementById('emDesc').value.trim();
+        m.calories = Number(document.getElementById('emCal').value) || 0;
+        m.protein = Number(document.getElementById('emPro').value) || 0;
+        m.fat = Number(document.getElementById('emFat').value) || 0;
+        m.carbs = Number(document.getElementById('emCarb').value) || 0;
+        saveState(c);
+        document.getElementById('editMealModal').classList.add('hidden');
         renderAll();
-        showToast('已刪除飲食記錄');
+        showToast('已儲存飲食修改');
       });
 
       // Coach Actions
@@ -2207,7 +2558,7 @@
         const c = getCoachSelectedClient();
         if (!c || !c.cycleStatus) return;
         c.cycleStatus.startDate = '';
-        saveState();
+        saveState(c);
         renderAll();
         showToast('已清除經期日期標記');
       });
@@ -2363,7 +2714,7 @@
         const latest = c.weightHistory[c.weightHistory.length - 1];
         c.weight = latest.weight;
         c.bodyFat = latest.bodyFat != null ? latest.bodyFat : bodyFat;
-        saveState();
+        saveState(c);
         document.getElementById('logBodyModal').classList.add('hidden');
         renderAll();
         showToast(`已記錄 ${c.name} 最新體重 ${weight}kg / 體脂 ${bodyFat}%`);
@@ -2416,7 +2767,7 @@
           protein: Number(document.getElementById('editMProtein').value) || 0,
           fat: Number(document.getElementById('editMFat').value) || 0
         };
-        saveState();
+        saveState(c);
         document.getElementById('editMacrosModal').classList.add('hidden');
         renderAll();
         showToast(`已更新 ${c.name} 的熱量與營養素目標`);
@@ -2467,7 +2818,7 @@
         e.preventDefault();
         const c = getCoachSelectedClient();
         c.remainingSessions = Math.max(0, Number(document.getElementById('editSessionsInput').value) || 0);
-        saveState();
+        saveState(c);
         document.getElementById('editSessionsModal').classList.add('hidden');
         renderAll();
         showToast(`已更新 ${c.name} 剩餘堂數為 ${c.remainingSessions} 堂`);
@@ -2653,12 +3004,45 @@
         showToast('已匯出 CSV 報表');
       });
 
-      // Reset Demo
+      // Protected Reset Demo (Requires Coach PIN)
       document.getElementById('btnResetDemo').addEventListener('click', () => {
+        document.getElementById('resetCodeInput').value = '';
+        document.getElementById('resetConfirmModal').classList.remove('hidden');
+      });
+      document.getElementById('btnCloseResetModal').addEventListener('click', () => {
+        document.getElementById('resetConfirmModal').classList.add('hidden');
+      });
+      document.getElementById('btnCancelResetModal').addEventListener('click', () => {
+        document.getElementById('resetConfirmModal').classList.add('hidden');
+      });
+      document.getElementById('resetConfirmForm').addEventListener('submit', (e) => {
+        e.preventDefault();
+        const code = document.getElementById('resetCodeInput').value.trim();
+        if (code !== COACH_PIN) {
+          showToast('確認碼錯誤，已取消重設', 'error');
+          return;
+        }
         state = createInitialState();
         saveState();
+        document.getElementById('resetConfirmModal').classList.add('hidden');
         renderAll();
-        showToast('已重設為預設示範資料');
+        showToast('已重設為預設資料並同步至雲端');
+      });
+
+      // Cloud Sync Error Retry Modal Handlers
+      document.getElementById('btnRetrySyncPush').addEventListener('click', async () => {
+        if (!lastFailedPayload) {
+          document.getElementById('syncErrorModal').classList.add('hidden');
+          return;
+        }
+        const ok = await sendPayloadToCloud(lastFailedPayload);
+        if (ok) {
+          document.getElementById('syncErrorModal').classList.add('hidden');
+          showToast('重試成功！資料已安全上傳至 Google Sheets');
+        }
+      });
+      document.getElementById('btnDismissSyncError').addEventListener('click', () => {
+        document.getElementById('syncErrorModal').classList.add('hidden');
       });
 
       // Auth Gate Controls
