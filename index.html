@@ -297,7 +297,6 @@
                   <option value="自主訓練(手臂)">自主訓練 (手臂)</option>
                   <option value="自主訓練(核心/腹部)">自主訓練 (核心/腹部)</option>
                   <option value="自主訓練(全身)">自主訓練 (全身)</option>
-                  <option value="有氧訓練">有氧訓練</option>
                 </select>
               </div>
             </div>
@@ -403,8 +402,9 @@
                 <label class="block text-xs font-medium text-slate-600 mb-1">有氧項目</label>
                 <select id="cType" class="w-full px-3 py-2 rounded-xl border border-slate-200 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-emerald-500">
                   <option value="Zone 2 Cardio (斜坡跑步機)">Zone 2 Cardio (斜坡跑步機)</option>
+                  <option value="跑步">跑步</option>
                   <option value="Stair Climber (樓梯機)">Stair Climber (樓梯機)</option>
-                  <option value="EFX 橢圓機">EFX 橢圓機</option>
+                  <option value="橢圓機">橢圓機</option>
                   <option value="單車機 (Stationary Bike)">單車機 (Stationary Bike)</option>
                   <option value="划船機 (Rowing Machine)">划船機 (Rowing Machine)</option>
                 </select>
@@ -2324,6 +2324,31 @@
         });
       });
 
+      const STRENGTH_CATEGORY_OPTIONS = [
+        { value: '自主訓練(胸膊)', label: '自主訓練 (胸膊)' },
+        { value: '自主訓練(背)', label: '自主訓練 (背)' },
+        { value: '自主訓練(臀腿)', label: '自主訓練 (臀腿)' },
+        { value: '自主訓練(手臂)', label: '自主訓練 (手臂)' },
+        { value: '自主訓練(核心/腹部)', label: '自主訓練 (核心/腹部)' },
+        { value: '自主訓練(全身)', label: '自主訓練 (全身)' }
+      ];
+
+      function syncWorkoutCategoryOptions(mode) {
+        const sel = document.getElementById('wCategory');
+        if (!sel) return;
+        const prev = sel.value;
+        if (mode === 'cardio') {
+          sel.innerHTML = '<option value="有氧訓練">有氧訓練</option>';
+          sel.value = '有氧訓練';
+        } else {
+          sel.innerHTML = STRENGTH_CATEGORY_OPTIONS.map(o => `<option value="${o.value}">${o.label}</option>`).join('');
+          const hasPrev = STRENGTH_CATEGORY_OPTIONS.some(o => o.value === prev);
+          sel.value = hasPrev ? prev : STRENGTH_CATEGORY_OPTIONS[0].value;
+        }
+      }
+
+      syncWorkoutCategoryOptions(state.workoutTypeMode || 'strength');
+
       // Strength / Cardio Toggle
       document.getElementById('btnTypeStrength').addEventListener('click', () => {
         state.workoutTypeMode = 'strength';
@@ -2331,6 +2356,7 @@
         document.getElementById('btnTypeCardio').className = 'px-2.5 py-1 rounded-md text-slate-600';
         document.getElementById('strengthFields').classList.remove('hidden');
         document.getElementById('cardioFields').classList.add('hidden');
+        syncWorkoutCategoryOptions('strength');
       });
 
       document.getElementById('btnTypeCardio').addEventListener('click', () => {
@@ -2339,7 +2365,7 @@
         document.getElementById('btnTypeStrength').className = 'px-2.5 py-1 rounded-md text-slate-600';
         document.getElementById('cardioFields').classList.remove('hidden');
         document.getElementById('strengthFields').classList.add('hidden');
-        document.getElementById('wCategory').value = '有氧訓練';
+        syncWorkoutCategoryOptions('cardio');
       });
 
       // Female Cycle & Fatigue Form
