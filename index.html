@@ -244,10 +244,11 @@
           </div>
           <div class="sm:col-span-2">
             <button type="submit" class="w-full py-2 px-3 rounded-xl bg-rose-600 hover:bg-rose-700 text-white font-semibold text-xs sm:text-sm transition-colors">
-              更新狀態
+              新增 / 更新
             </button>
           </div>
         </form>
+        <div id="clientCycleHistoryBar" class="mt-3 pt-2.5 border-t border-rose-100 flex flex-wrap items-center gap-2 text-[11px] text-slate-600"></div>
       </div>
 
       <!-- Client Sub-Tabs -->
@@ -732,6 +733,7 @@
                   <span id="coachCyclePhaseBadge" class="px-2 py-0.5 rounded-full text-[11px] font-semibold bg-white text-rose-700 border border-rose-200">--</span>
                 </div>
                 <p id="coachCycleSummary" class="text-xs text-slate-700 mt-1">學員尚未記錄月經週期或疲倦度</p>
+                <div id="coachCycleHistoryBar" class="flex flex-wrap items-center gap-1.5 mt-1.5 text-[11px] text-rose-800"></div>
               </div>
               <div class="flex items-center gap-3">
                 <div class="text-right">
@@ -1101,7 +1103,7 @@
   <div id="signOffModal" class="hidden fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-sm flex items-center justify-center p-4">
     <div class="bg-white rounded-2xl max-w-lg w-full p-6 shadow-xl max-h-[90vh] overflow-y-auto custom-scrollbar">
       <div class="flex items-center justify-between mb-4">
-        <h3 class="text-lg font-bold text-slate-900">新增課堂記錄與更新月曆</h3>
+        <h3 id="signOffModalTitle" class="text-lg font-bold text-slate-900">新增課堂記錄與更新月曆</h3>
         <button id="btnCloseSignOff" type="button" class="text-slate-400 hover:text-slate-600 text-xl leading-none">×</button>
       </div>
       <form id="signOffForm" class="space-y-3.5">
@@ -1201,7 +1203,7 @@
           <span>同時扣除 1 堂剩餘堂數</span>
         </label>
 
-        <button type="submit" class="w-full py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-semibold text-sm transition-colors">
+        <button id="signOffSubmitBtn" type="submit" class="w-full py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-semibold text-sm transition-colors">
           儲存課堂記錄並更新學員月曆
         </button>
       </form>
@@ -1245,7 +1247,8 @@
       let loggedInType = 'client'; // 'client' | 'coach'
       const nowObj = new Date();
       let calYear = nowObj.getFullYear();
-      let calMonth = nowObj.getMonth(); // 0-indexed 
+      let calMonth = nowObj.getMonth(); // 0-indexed
+      let editingSessionId = null; 
       const todayStr = new Date().toISOString().split('T')[0];
 
       const DEFAULT_PROGRAM = [
@@ -1576,10 +1579,10 @@
           }
         });
 
-        // 3. Menstrual cycle period days (Day 1 to 5 from recorded startDate)
-        const periodStart = client.gender !== '男' && client.cycleStatus && client.cycleStatus.startDate
-          ? client.cycleStatus.startDate
-          : '';
+        // 3. Menstrual cycle period days (Day 1 to 5 across ALL recorded months in cycleHistory)
+        const periodStarts = client.gender !== '男'
+          ? getNormalizedCycleHistory(client).map(h => h.startDate)
+          : [];
 
         const weekHeaders = ['日', '一', '二', '三', '四', '五', '六'];
         let html = weekHeaders.map(d => `<div class="text-[11px] font-semibold text-slate-400 py-1">${d}</div>`).join('');
@@ -1595,11 +1598,12 @@
 
           let isPeriod = false;
           let periodDayNum = null;
-          if (periodStart) {
-            const diff = Math.floor((new Date(dateStr) - new Date(periodStart)) / (1000 * 60 * 60 * 24));
+          for (const ps of periodStarts) {
+            const diff = Math.floor((new Date(dateStr) - new Date(ps)) / (1000 * 60 * 60 * 24));
             if (diff >= 0 && diff < 5) {
               isPeriod = true;
               periodDayNum = diff + 1;
+              break;
             }
           }
 
@@ -1679,17 +1683,45 @@
           return;
         }
         card.classList.remove('hidden');
-        const cyc = c.cycleStatus || {};
-        document.getElementById('cycleStartDate').value = cyc.startDate || '';
-        const fatigue = cyc.fatigue || 5;
+        const history = getNormalizedCycleHistory(c);
+        const latest = history[0] || c.cycleStatus || {};
+        const stats = getCycleStats(history);
+
+        document.getElementById('cycleStartDate').value = latest.startDate || '';
+        const fatigue = latest.fatigue || 5;
         document.getElementById('cycleFatigue').value = fatigue;
         document.getElementById('cycleFatigueVal').textContent = `${fatigue} 分`;
-        document.getElementById('cycleNote').value = cyc.note || '';
-        const info = getCyclePhaseInfo(cyc.startDate);
+        document.getElementById('cycleNote').value = latest.note || '';
+
+        const info = getCyclePhaseInfo(latest.startDate);
         document.getElementById('clientCyclePhaseBadge').textContent = info.phase;
-        document.getElementById('clientCycleLastUpdated').textContent = cyc.updatedAt
-          ? `最後更新：${cyc.updatedAt} · ${info.advice}`
+        const avgText = stats.avgDays ? `平均週期：${stats.avgDays} 天 · ` : '';
+        document.getElementById('clientCycleLastUpdated').textContent = latest.updatedAt
+          ? `${avgText}最後更新：${latest.updatedAt} · ${info.advice}`
           : info.advice;
+
+        const bar = document.getElementById('clientCycleHistoryBar');
+        if (bar) {
+          if (!history.length) {
+            bar.innerHTML = '<span class="text-slate-400">尚無月經週期記錄，輸入經期第一天後可按月追蹤並自動計算週期天數</span>';
+          } else {
+            bar.innerHTML = `<span class="font-semibold text-rose-700">每月經期記錄 (${history.length}次)：</span>` +
+              history.map((h, i) => {
+                const nextOlder = history[i + 1];
+                let lenTag = '';
+                if (nextOlder) {
+                  const d = Math.round((new Date(h.startDate) - new Date(nextOlder.startDate)) / (1000 * 60 * 60 * 24));
+                  if (d > 0 && d < 90) lenTag = ` · 週期 ${d}天`;
+                }
+                return `
+                  <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-lg bg-rose-50 border border-rose-200 text-rose-800">
+                    <span>${h.startDate}${lenTag} (疲倦 ${h.fatigue || '--'}/10)</span>
+                    <button type="button" data-del-cycle="${h.startDate}" class="text-rose-400 hover:text-rose-700 font-bold ml-0.5" title="刪除此筆經期記錄">×</button>
+                  </span>
+                `;
+              }).join('');
+          }
+        }
       }
 
       function renderCoachCyclePanel(selected) {
@@ -1700,18 +1732,41 @@
           return;
         }
         panel.classList.remove('hidden');
-        const cyc = selected.cycleStatus || {};
-        const info = getCyclePhaseInfo(cyc.startDate);
-        document.getElementById('coachCyclePhaseBadge').textContent = info.phase;
-        if (!cyc.startDate && !cyc.fatigue) {
+        const history = getNormalizedCycleHistory(selected);
+        const latest = history[0] || selected.cycleStatus || {};
+        const stats = getCycleStats(history);
+        const info = getCyclePhaseInfo(latest.startDate);
+
+        document.getElementById('coachCyclePhaseBadge').textContent = stats.avgDays
+          ? `${info.phase} · 平均週期 ${stats.avgDays} 天`
+          : info.phase;
+
+        if (!latest.startDate && !latest.fatigue) {
           document.getElementById('coachCycleSummary').textContent = '學員尚未記錄月經週期或疲倦度';
           document.getElementById('coachCycleFatigueScore').textContent = '-- / 10';
         } else {
-          const datePart = cyc.startDate ? `經期第一天：${cyc.startDate}` : '未填經期日期';
-          const notePart = cyc.note ? ` · 備註：${cyc.note}` : '';
-          const updPart = cyc.updatedAt ? `（${cyc.updatedAt} 更新）` : '';
+          const datePart = latest.startDate ? `最近經期第一天：${latest.startDate}` : '未填經期日期';
+          const notePart = latest.note ? ` · 備註：${latest.note}` : '';
+          const updPart = latest.updatedAt ? `（${latest.updatedAt} 更新）` : '';
           document.getElementById('coachCycleSummary').textContent = `${datePart} · ${info.advice}${notePart} ${updPart}`;
-          document.getElementById('coachCycleFatigueScore').textContent = `${cyc.fatigue || '--'} / 10`;
+          document.getElementById('coachCycleFatigueScore').textContent = `${latest.fatigue || '--'} / 10`;
+        }
+
+        const cBar = document.getElementById('coachCycleHistoryBar');
+        if (cBar) {
+          if (!history.length) {
+            cBar.innerHTML = '';
+          } else {
+            cBar.innerHTML = `<span class="font-semibold">歷次記錄：</span>` + history.slice(0, 6).map((h, i) => {
+              const nextOlder = history[i + 1];
+              let lenTag = '';
+              if (nextOlder) {
+                const d = Math.round((new Date(h.startDate) - new Date(nextOlder.startDate)) / (1000 * 60 * 60 * 24));
+                if (d > 0 && d < 90) lenTag = `(${d}天)`;
+              }
+              return `<span class="px-2 py-0.5 rounded bg-white border border-rose-200">${h.startDate}${lenTag}</span>`;
+            }).join('');
+          }
         }
       }
 
@@ -1782,6 +1837,48 @@
         renderProgramCards();
       }
 
+      function sortSessionLogsDesc(logs) {
+        return [...(logs || [])].sort((a, b) => {
+          const ka = `${a.date || ''} ${a.time || '00:00'}`;
+          const kb = `${b.date || ''} ${b.time || '00:00'}`;
+          return kb.localeCompare(ka);
+        });
+      }
+
+      function getNormalizedCycleHistory(client) {
+        const list = [...(client.cycleHistory || [])];
+        if (client.cycleStatus && client.cycleStatus.startDate) {
+          const exists = list.some(item => item.startDate === client.cycleStatus.startDate);
+          if (!exists) {
+            list.push({
+              id: 'cyc_legacy',
+              startDate: client.cycleStatus.startDate,
+              fatigue: client.cycleStatus.fatigue || 5,
+              note: client.cycleStatus.note || '',
+              updatedAt: client.cycleStatus.updatedAt || todayStr
+            });
+          }
+        }
+        return list.filter(x => x.startDate).sort((a, b) => b.startDate.localeCompare(a.startDate));
+      }
+
+      function getCycleStats(historyDesc) {
+        if (!historyDesc.length) return { avgDays: null, intervals: [] };
+        const intervals = [];
+        for (let i = 0; i < historyDesc.length - 1; i++) {
+          const newer = new Date(historyDesc[i].startDate);
+          const older = new Date(historyDesc[i + 1].startDate);
+          const days = Math.round((newer - older) / (1000 * 60 * 60 * 24));
+          if (days > 0 && days < 90) {
+            intervals.push({ from: historyDesc[i + 1].startDate, to: historyDesc[i].startDate, days });
+          }
+        }
+        const avgDays = intervals.length
+          ? Math.round(intervals.reduce((sum, x) => sum + x.days, 0) / intervals.length)
+          : null;
+        return { avgDays, intervals };
+      }
+
       function getSessionBadgeHtml(bodyPart) {
         if (bodyPart === 'lower') return '<span class="px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-blue-500 text-white">課堂下身</span>';
         if (bodyPart === 'upper') return '<span class="px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-emerald-500 text-white">課堂上身</span>';
@@ -1791,13 +1888,15 @@
       function renderClientSessionLogs(c) {
         const container = document.getElementById('clientSessionLogsList');
         if (!container) return;
-        const logs = c.sessionLogs || [];
+        const logs = sortSessionLogsDesc(c.sessionLogs || []);
         if (!logs.length) {
           container.innerHTML = '<div class="text-center py-10 text-sm text-slate-400">教練尚未新增課堂記錄</div>';
           return;
         }
 
+        const total = logs.length;
         const tableRows = logs.map((sl, idx) => {
+          const lessonNum = total - idx;
           const bp = detectBodyPart(sl) || 'full';
           const timeStr = sl.time ? sl.time : '--';
           const locStr = sl.location ? sl.location : '--';
@@ -1807,6 +1906,7 @@
           return `
             <tr class="border-b border-slate-100 hover:bg-slate-50/80 align-top">
               <td class="py-3 px-3 whitespace-nowrap text-xs">
+                <span class="inline-flex px-2 py-0.5 rounded-md text-[11px] font-bold bg-slate-900 text-white mb-1">第 ${lessonNum} 堂</span>
                 <div class="font-bold text-slate-800">${sl.date}</div>
                 <div class="text-slate-500 mt-0.5">${timeStr}</div>
               </td>
@@ -1829,7 +1929,7 @@
             <table class="w-full text-left border-collapse">
               <thead>
                 <tr class="bg-slate-50 border-b border-slate-200 text-[11px] font-bold text-slate-600 uppercase">
-                  <th class="py-2.5 px-3">日期 / 時間</th>
+                  <th class="py-2.5 px-3">堂數 / 日期時間</th>
                   <th class="py-2.5 px-3">地點</th>
                   <th class="py-2.5 px-3">部位</th>
                   <th class="py-2.5 px-3">課堂內容與動作明細</th>
@@ -2149,11 +2249,14 @@
             </div>
           `).join('');
         } else {
-          if (!client.sessionLogs.length) {
+          const sortedLogs = sortSessionLogsDesc(client.sessionLogs || []);
+          if (!sortedLogs.length) {
             container.innerHTML = `<div class="text-sm text-slate-400 py-6 text-center">尚無課堂記錄</div>`;
             return;
           }
-          container.innerHTML = client.sessionLogs.map(sl => {
+          const total = sortedLogs.length;
+          container.innerHTML = sortedLogs.map((sl, idx) => {
+            const lessonNum = total - idx;
             const bp = detectBodyPart(sl) || 'full';
             const exHtml = (sl.exercises && sl.exercises.length)
               ? `<div class="mt-1.5 space-y-1">` + sl.exercises.map(ex => `<div class="text-[11px] text-slate-600">• ${ex.name}：${ex.sets}組 × ${ex.reps}次 (${ex.unit === '自重' ? '自重' : `${ex.weight}${ex.unit || 'kg'}`})</div>`).join('') + `</div>`
@@ -2162,6 +2265,7 @@
               <div class="p-3 rounded-xl border border-slate-200 bg-slate-50/60 text-xs flex items-start justify-between gap-3">
                 <div class="min-w-0 flex-1">
                   <div class="flex flex-wrap items-center gap-2">
+                    <span class="px-2 py-0.5 rounded-md bg-slate-900 text-white text-[11px] font-bold">第 ${lessonNum} 堂</span>
                     ${getSessionBadgeHtml(bp)}
                     <span class="font-semibold text-slate-700">${sl.date}${sl.time ? ' ' + sl.time : ''}</span>
                     ${sl.location ? `<span class="px-2 py-0.5 rounded-md bg-slate-200/70 text-slate-700 text-[11px] font-semibold">${sl.location}</span>` : ''}
@@ -2169,9 +2273,14 @@
                   <div class="font-semibold text-slate-900 mt-1">${sl.focus}</div>
                   ${exHtml}
                 </div>
-                <button data-del-session="${sl.id}" type="button" class="text-slate-400 hover:text-rose-600 p-1 rounded-lg shrink-0" title="刪除課堂記錄">
-                  <i data-lucide="trash-2" class="w-4 h-4"></i>
-                </button>
+                <div class="flex items-center gap-1.5 shrink-0">
+                  <button data-edit-session="${sl.id}" type="button" class="px-2 py-1 rounded-lg border border-slate-200 bg-white hover:bg-slate-100 text-slate-700 text-[11px] font-semibold transition-colors">
+                    修改
+                  </button>
+                  <button data-del-session="${sl.id}" type="button" class="text-slate-400 hover:text-rose-600 p-1 rounded-lg" title="刪除課堂記錄">
+                    <i data-lucide="trash-2" class="w-4 h-4"></i>
+                  </button>
+                </div>
               </div>
             `;
           }).join('');
@@ -2244,15 +2353,48 @@
         const startDate = document.getElementById('cycleStartDate').value;
         const fatigue = Number(document.getElementById('cycleFatigue').value) || 5;
         const note = document.getElementById('cycleNote').value.trim();
-        c.cycleStatus = {
-          startDate,
-          fatigue,
-          note,
-          updatedAt: todayStr
-        };
+
+        c.cycleHistory = getNormalizedCycleHistory(c);
+        if (startDate) {
+          const existing = c.cycleHistory.find(h => h.startDate === startDate);
+          if (existing) {
+            existing.fatigue = fatigue;
+            existing.note = note;
+            existing.updatedAt = todayStr;
+          } else {
+            c.cycleHistory.unshift({
+              id: 'cyc_' + Date.now(),
+              startDate,
+              fatigue,
+              note,
+              updatedAt: todayStr
+            });
+          }
+          c.cycleHistory.sort((a, b) => b.startDate.localeCompare(a.startDate));
+        }
+        const latest = c.cycleHistory[0];
+        c.cycleStatus = latest
+          ? { startDate: latest.startDate, fatigue: latest.fatigue, note: latest.note, updatedAt: latest.updatedAt }
+          : { startDate, fatigue, note, updatedAt: todayStr };
+
         saveState(c);
         renderAll();
         showToast('已更新生理週期與疲倦度，教練可即時查看');
+      });
+
+      document.getElementById('clientCycleHistoryBar').addEventListener('click', (e) => {
+        const delBtn = e.target.closest('[data-del-cycle]');
+        if (!delBtn) return;
+        const targetDate = delBtn.getAttribute('data-del-cycle');
+        const c = getActiveClient();
+        c.cycleHistory = getNormalizedCycleHistory(c).filter(h => h.startDate !== targetDate);
+        const latest = c.cycleHistory[0];
+        c.cycleStatus = latest
+          ? { startDate: latest.startDate, fatigue: latest.fatigue, note: latest.note, updatedAt: latest.updatedAt }
+          : { startDate: '', fatigue: 5, note: '', updatedAt: todayStr };
+        saveState(c);
+        renderAll();
+        showToast('已刪除該筆經期記錄');
       });
 
       // Submit Workout
@@ -2562,6 +2704,35 @@
         const c = getCoachSelectedClient();
         if (!c) return;
 
+        const btnEditSession = e.target.closest('[data-edit-session]');
+        if (btnEditSession) {
+          const sid = btnEditSession.getAttribute('data-edit-session');
+          const sl = (c.sessionLogs || []).find(item => item.id === sid);
+          if (!sl) return;
+          editingSessionId = sid;
+          document.getElementById('signOffModalTitle').textContent = '修改課堂記錄（地點 / 動作 / 日期）';
+          document.getElementById('signOffSubmitBtn').textContent = '儲存修改並更新月曆';
+          document.getElementById('soDate').value = sl.date || todayStr;
+          document.getElementById('soTime').value = sl.time || '19:00';
+          document.getElementById('soLocation').value = sl.location || '屯門';
+          document.getElementById('soBodyPart').value = sl.bodyPart || detectBodyPart(sl) || 'lower';
+          document.getElementById('soFocus').value = (sl.focus || '').replace(/^【[^】]+】/, '');
+          document.getElementById('soDeductSession').checked = false;
+          document.getElementById('soHasCardio').checked = false;
+          document.getElementById('soCardioFields').classList.add('hidden');
+          document.getElementById('soIsPeriodStart').checked = false;
+          document.getElementById('soPeriodLabel').classList.toggle('hidden', c.gender === '男');
+          const container = document.getElementById('soExerciseRows');
+          container.innerHTML = '';
+          if (sl.exercises && sl.exercises.length) {
+            sl.exercises.forEach(ex => addSoExerciseRow(ex.name, ex.sets, ex.reps, ex.weight, ex.unit || 'kg'));
+          } else {
+            addSoExerciseRow();
+          }
+          document.getElementById('signOffModal').classList.remove('hidden');
+          return;
+        }
+
         const btnSession = e.target.closest('[data-del-session]');
         if (btnSession) {
           const sid = btnSession.getAttribute('data-del-session');
@@ -2595,11 +2766,17 @@
 
       document.getElementById('btnClearCoachCycle').addEventListener('click', () => {
         const c = getCoachSelectedClient();
-        if (!c || !c.cycleStatus) return;
-        c.cycleStatus.startDate = '';
+        if (!c) return;
+        const hist = getNormalizedCycleHistory(c);
+        if (hist.length > 0) hist.shift();
+        c.cycleHistory = hist;
+        const latest = hist[0];
+        c.cycleStatus = latest
+          ? { startDate: latest.startDate, fatigue: latest.fatigue, note: latest.note, updatedAt: latest.updatedAt }
+          : { startDate: '', fatigue: 5, note: '', updatedAt: todayStr };
         saveState(c);
         renderAll();
-        showToast('已清除經期日期標記');
+        showToast('已清除最近一筆經期日期標記');
       });
 
       document.getElementById('coachClientSearch').addEventListener('input', renderCoachView);
@@ -2896,11 +3073,18 @@
       });
 
       document.getElementById('btnSignOffSession').addEventListener('click', () => {
+        editingSessionId = null;
+        document.getElementById('signOffModalTitle').textContent = '新增課堂記錄與更新月曆';
+        document.getElementById('signOffSubmitBtn').textContent = '儲存課堂記錄並更新學員月曆';
         const c = getCoachSelectedClient();
         const container = document.getElementById('soExerciseRows');
         container.innerHTML = '';
         addSoExerciseRow();
+        document.getElementById('soDate').value = todayStr;
+        document.getElementById('soTime').value = '19:00';
+        document.getElementById('soLocation').value = '屯門';
         document.getElementById('soBodyPart').value = 'lower';
+        document.getElementById('soFocus').value = '';
         document.getElementById('soDeductSession').checked = true;
         document.getElementById('soHasCardio').checked = false;
         document.getElementById('soCardioFields').classList.add('hidden');
@@ -2938,7 +3122,38 @@
           c.remainingSessions -= 1;
         }
 
-        if (bodyPart === 'lower' || bodyPart === 'upper' || bodyPart === 'full') {
+        if (editingSessionId) {
+          const existingSl = (c.sessionLogs || []).find(sl => sl.id === editingSessionId);
+          const partLabel = bodyPart === 'lower' ? '下身訓練' : bodyPart === 'upper' ? '上身訓練' : '全身訓練';
+          if (existingSl) {
+            existingSl.date = date;
+            existingSl.time = time;
+            existingSl.location = location;
+            existingSl.bodyPart = bodyPart;
+            existingSl.focus = `【${partLabel}】${focus || '教練課堂'}`;
+            existingSl.exercises = exercises;
+          }
+          c.workouts = (c.workouts || []).filter(w => w.sessionId !== editingSessionId);
+          exercises.forEach((ex, idx) => {
+            c.workouts.unshift({
+              id: `w_${Date.now()}_${idx}`,
+              sessionId: editingSessionId,
+              date,
+              mode: 'strength',
+              category: `課堂(${partLabel})`,
+              bodyPart,
+              fromSession: true,
+              exercise: ex.name,
+              sets: ex.sets,
+              reps: ex.reps,
+              weight: ex.weight,
+              unit: ex.unit,
+              rest: '60s',
+              notes: focus
+            });
+          });
+          editingSessionId = null;
+        } else if (bodyPart === 'lower' || bodyPart === 'upper' || bodyPart === 'full') {
           const partLabel = bodyPart === 'lower' ? '下身訓練' : bodyPart === 'upper' ? '上身訓練' : '全身訓練';
           const sessionId = 's_' + Date.now();
           c.sessionLogs.unshift({
