@@ -308,10 +308,13 @@
                 <select id="wExercisePreset" class="w-full px-3 py-2 rounded-xl border border-slate-200 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-emerald-500 mb-2">
                   <option value="">-- 快速選擇常見重訓動作 --</option>
                   <optgroup label="下身訓練 (臀腿)">
+                    <option value="深蹲 (Squat)">深蹲 (Squat)</option>
                     <option value="槓鈴深蹲 (Barbell Squat)">槓鈴深蹲 (Barbell Squat)</option>
                     <option value="史密夫深蹲 (Smith Squat)">史密夫深蹲 (Smith Squat)</option>
                     <option value="高腳杯深蹲 (Goblet Squat)">高腳杯深蹲 (Goblet Squat)</option>
+                    <option value="哈克深蹲 (Hack Squat)">哈克深蹲 (Hack Squat)</option>
                     <option value="保加利亞分腿蹲 (Bulgarian Split Squat)">保加利亞分腿蹲 (Bulgarian Split Squat)</option>
+                    <option value="沙袋弓箭步 (Sandbag Lunges)">沙袋弓箭步 (Sandbag Lunges)</option>
                     <option value="羅馬尼亞硬舉 (RDL)">羅馬尼亞硬舉 (RDL)</option>
                     <option value="傳統硬舉 (Deadlift)">傳統硬舉 (Deadlift)</option>
                     <option value="臀推 (Hip Thrust)">臀推 (Hip Thrust)</option>
@@ -319,6 +322,7 @@
                     <option value="坐姿腿屈伸 (Leg Extension)">坐姿腿屈伸 (Leg Extension)</option>
                     <option value="俯臥腿彎舉 (Leg Curl)">俯臥腿彎舉 (Leg Curl)</option>
                     <option value="髖外展 (Hip Abduction)">髖外展 (Hip Abduction)</option>
+                    <option value="髖內收 (Hip Adduction)">髖內收 (Hip Adduction)</option>
                     <option value="繩索後踢 (Cable Kickback)">繩索後踢 (Cable Kickback)</option>
                   </optgroup>
                   <optgroup label="背部訓練 (含 T-Bar / 各類划船)">
@@ -337,6 +341,7 @@
                   <optgroup label="胸膊訓練">
                     <option value="水平胸推 (Chest Press)">水平胸推 (Chest Press)</option>
                     <option value="上斜胸推 (Incline Chest Press)">上斜胸推 (Incline Chest Press)</option>
+                    <option value="掌上壓 (Push-Up)">掌上壓 (Push-Up)</option>
                     <option value="坐姿夾胸機 (Pec Deck Fly)">坐姿夾胸機 (Pec Deck Fly)</option>
                     <option value="啞鈴肩推 (Shoulder Press)">啞鈴肩推 (Shoulder Press)</option>
                     <option value="側平舉 (Lateral Raise)">側平舉 (Lateral Raise)</option>
@@ -707,7 +712,7 @@
                   <div id="coachSelectedSessions" class="text-xl font-bold text-emerald-600">0 堂</div>
                 </div>
                 <button id="btnLogBodyMetric" type="button" class="px-3 py-2 rounded-xl border border-sky-200 bg-sky-50 hover:bg-sky-100 text-sky-700 text-xs font-semibold transition-colors">
-                  記錄體重/體脂
+                  記錄體態/骨骼肌
                 </button>
                 <button id="btnEditMacros" type="button" class="px-3 py-2 rounded-xl border border-indigo-200 bg-indigo-50 hover:bg-indigo-100 text-indigo-700 text-xs font-semibold transition-colors">
                   修改營養分配
@@ -749,8 +754,8 @@
             <!-- Coach Chart -->
             <div class="mt-4">
               <div class="flex items-center justify-between mb-2">
-                <h4 class="text-sm font-semibold text-slate-800">體重與體脂變化趨勢圖</h4>
-                <span class="text-[11px] text-slate-500">左軸：體重 (kg) · 右軸：體脂率 (%)</span>
+                <h4 class="text-sm font-semibold text-slate-800">體重、體脂與骨骼肌變化趨勢圖</h4>
+                <span class="text-[11px] text-slate-500">左軸：體重 / 骨骼肌 (kg) · 右軸：體脂率 (%)</span>
               </div>
               <div class="relative h-64">
                 <canvas id="coachProgressChart"></canvas>
@@ -960,7 +965,7 @@
   <div id="logBodyModal" class="hidden fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-sm flex items-center justify-center p-4">
     <div class="bg-white rounded-2xl max-w-sm w-full p-6 shadow-xl">
       <div class="flex items-center justify-between mb-4">
-        <h3 class="text-lg font-bold text-slate-900">記錄學員最新體重與體脂</h3>
+        <h3 class="text-lg font-bold text-slate-900">記錄學員最新體重、體脂與骨骼肌</h3>
         <button id="btnCloseLogBody" type="button" class="text-slate-400 hover:text-slate-600 text-xl leading-none">×</button>
       </div>
       <form id="logBodyForm" class="space-y-3.5">
@@ -968,7 +973,7 @@
           <label class="block text-xs font-medium text-slate-600 mb-1">測量日期</label>
           <input id="bmDate" type="date" required class="w-full px-3 py-2 rounded-xl border border-slate-200 text-sm" />
         </div>
-        <div class="grid grid-cols-2 gap-3">
+        <div class="grid grid-cols-3 gap-2.5">
           <div>
             <label class="block text-xs font-medium text-slate-600 mb-1">體重 (kg)</label>
             <input id="bmWeight" type="number" step="0.1" min="20" max="250" required class="w-full px-3 py-2 rounded-xl border border-slate-200 text-sm font-semibold" />
@@ -976,6 +981,10 @@
           <div>
             <label class="block text-xs font-medium text-slate-600 mb-1">體脂率 (%)</label>
             <input id="bmBodyFat" type="number" step="0.1" min="3" max="70" required class="w-full px-3 py-2 rounded-xl border border-slate-200 text-sm font-semibold" />
+          </div>
+          <div>
+            <label class="block text-xs font-medium text-slate-600 mb-1">骨骼肌 (kg)</label>
+            <input id="bmMuscle" type="number" step="0.1" min="5" max="100" placeholder="選填" class="w-full px-3 py-2 rounded-xl border border-slate-200 text-sm font-semibold" />
           </div>
         </div>
         <button type="submit" class="w-full py-2.5 rounded-xl bg-sky-600 hover:bg-sky-700 text-white font-semibold text-sm transition-colors">
@@ -1169,12 +1178,19 @@
           </div>
           <div id="soExerciseRows" class="space-y-2"></div>
           <datalist id="soExerciseSuggestions">
+            <option value="深蹲 (Squat)"></option>
             <option value="槓鈴深蹲 (Barbell Squat)"></option>
+            <option value="哈克深蹲 (Hack Squat)"></option>
             <option value="保加利亞分腿蹲 (Bulgarian Split Squat)"></option>
+            <option value="沙袋弓箭步 (Sandbag Lunges)"></option>
             <option value="羅馬尼亞硬舉 (RDL)"></option>
             <option value="臀推 (Hip Thrust)"></option>
             <option value="腿推舉 (Leg Press)"></option>
+            <option value="坐姿腿屈伸 (Leg Extension)"></option>
+            <option value="俯臥腿彎舉 (Leg Curl)"></option>
             <option value="髖外展 (Hip Abduction)"></option>
+            <option value="髖內收 (Hip Adduction)"></option>
+            <option value="掌上壓 (Push-Up)"></option>
             <option value="T-Bar 划船 (T-Bar Row)"></option>
             <option value="槓鈴俯身划船 (Barbell Row)"></option>
             <option value="坐姿纜繩划船 (Cable Seated Row)"></option>
@@ -1401,9 +1417,8 @@
             updateSyncBadge('ok');
             if (!silent) showToast('已從 Google Sheets 同步最新資料');
           } else {
-            await pushToCloud(true);
             updateSyncBadge('ok');
-            if (!silent) showToast('已將目前資料初始化至 Google Sheets');
+            if (!silent) showToast('雲端目前無學員資料，已保留現有畫面（不會自動覆蓋試算表）');
           }
         } catch (err) {
           updateSyncBadge('error');
@@ -1448,10 +1463,14 @@
         return sendPayloadToCloud(payload);
       }
 
-      function saveState(targetClient = null, notifyInfo = null) {
+      function saveLocalOnly() {
         try {
           localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
         } catch (e) {}
+      }
+
+      function saveState(targetClient = null, notifyInfo = null) {
+        saveLocalOnly();
         pushToCloud(true, targetClient, notifyInfo);
       }
 
@@ -2134,7 +2153,7 @@
         // Selected Client Details
         document.getElementById('coachSelectedName').textContent = selected.name;
         document.getElementById('coachSelectedPhone').textContent = selected.phone;
-        document.getElementById('coachSelectedGoal').textContent = `${selected.gender ? selected.gender + ' · ' : ''}${selected.height}cm · ${selected.weight}kg · 體脂 ${selected.bodyFat}% · ${selected.goal}`;
+        document.getElementById('coachSelectedGoal').textContent = `${selected.gender ? selected.gender + ' · ' : ''}${selected.height}cm · ${selected.weight}kg · 體脂 ${selected.bodyFat}%${selected.skeletalMuscle != null ? ' · 骨骼肌 ' + selected.skeletalMuscle + 'kg' : ''} · ${selected.goal}`;
         const mt = selected.targets || { calories: 1500, protein: 110, fat: 50, carbs: 130 };
         document.getElementById('coachSelectedMacros').textContent = `飲食目標：${mt.calories} kcal（碳水 ${mt.carbs}g · 蛋白質 ${mt.protein}g · 脂肪 ${mt.fat}g）`;
         document.getElementById('coachSelectedSessions').textContent = `${selected.remainingSessions} 堂`;
@@ -2155,6 +2174,9 @@
         const labels = hist.length ? hist.map(h => h.date) : [todayStr];
         const weightPoints = hist.length ? hist.map(h => Number(h.weight) || 0) : [Number(client.weight) || 0];
         const fatPoints = hist.length ? hist.map(h => h.bodyFat != null ? Number(h.bodyFat) : (Number(client.bodyFat) || 0)) : [Number(client.bodyFat) || 0];
+        const musclePoints = hist.length
+          ? hist.map(h => h.skeletalMuscle != null ? Number(h.skeletalMuscle) : null)
+          : [client.skeletalMuscle != null ? Number(client.skeletalMuscle) : null];
 
         coachChartInstance = new Chart(ctx, {
           type: 'line',
@@ -2168,6 +2190,17 @@
                 backgroundColor: 'rgba(16, 185, 129, 0.12)',
                 tension: 0.3,
                 fill: true,
+                pointRadius: 4,
+                yAxisID: 'y'
+              },
+              {
+                label: '骨骼肌 (kg)',
+                data: musclePoints,
+                borderColor: '#f59e0b',
+                backgroundColor: 'rgba(245, 158, 11, 0.10)',
+                tension: 0.3,
+                fill: false,
+                spanGaps: true,
                 pointRadius: 4,
                 yAxisID: 'y'
               },
@@ -2192,7 +2225,7 @@
               y: {
                 type: 'linear',
                 position: 'left',
-                title: { display: true, text: '體重 (kg)' }
+                title: { display: true, text: '體重 / 骨骼肌 (kg)' }
               },
               y1: {
                 type: 'linear',
@@ -2298,13 +2331,13 @@
 
       document.getElementById('btnRoleClient').addEventListener('click', () => {
         state.role = 'client';
-        saveState();
+        saveLocalOnly();
         renderAll();
       });
 
       document.getElementById('btnRoleCoach').addEventListener('click', () => {
         state.role = 'coach';
-        saveState();
+        saveLocalOnly();
         renderAll();
       });
 
@@ -2795,7 +2828,7 @@
           const sid = btnSession.getAttribute('data-del-session');
           c.sessionLogs = (c.sessionLogs || []).filter(sl => sl.id !== sid);
           c.workouts = (c.workouts || []).filter(w => w.sessionId !== sid);
-          saveState();
+          saveState(c);
           renderAll();
           showToast('已刪除該筆課堂記錄');
           return;
@@ -2805,7 +2838,7 @@
         if (btnWorkout) {
           const wid = btnWorkout.getAttribute('data-coach-del-workout');
           c.workouts = (c.workouts || []).filter(w => w.id !== wid);
-          saveState();
+          saveState(c);
           renderAll();
           showToast('已刪除該筆訓練記錄');
           return;
@@ -2815,7 +2848,7 @@
         if (btnMeal) {
           const mid = btnMeal.getAttribute('data-coach-del-meal');
           c.meals = (c.meals || []).filter(m => m.id !== mid);
-          saveState();
+          saveState(c);
           renderAll();
           showToast('已刪除該筆飲食記錄');
         }
@@ -2842,7 +2875,7 @@
         const btn = e.target.closest('[data-select-client]');
         if (!btn) return;
         state.coachSelectedClientId = btn.getAttribute('data-select-client');
-        saveState();
+        saveLocalOnly();
         renderCoachView();
       });
 
@@ -2876,7 +2909,7 @@
         }
         state.activeClientId = found.id;
         state.role = 'client';
-        saveState();
+        saveLocalOnly();
         document.getElementById('loginModal').classList.add('hidden');
         renderAll();
         showToast(`歡迎回來，${found.name}`);
@@ -2921,7 +2954,7 @@
         };
         state.clients.push(newClient);
         state.coachSelectedClientId = newClient.id;
-        saveState();
+        saveState(newClient);
         document.getElementById('addClientForm').reset();
         document.getElementById('addClientModal').classList.add('hidden');
         renderCoachView();
@@ -2964,6 +2997,7 @@
         document.getElementById('bmDate').value = todayStr;
         document.getElementById('bmWeight').value = c.weight;
         document.getElementById('bmBodyFat').value = c.bodyFat;
+        document.getElementById('bmMuscle').value = c.skeletalMuscle != null ? c.skeletalMuscle : '';
         document.getElementById('logBodyModal').classList.remove('hidden');
       });
       document.getElementById('btnCloseLogBody').addEventListener('click', () => {
@@ -2976,21 +3010,29 @@
         const date = document.getElementById('bmDate').value || todayStr;
         const weight = Number(document.getElementById('bmWeight').value);
         const bodyFat = Number(document.getElementById('bmBodyFat').value);
+        const muscleRaw = document.getElementById('bmMuscle').value.trim();
+        const skeletalMuscle = muscleRaw !== '' ? Number(muscleRaw) : null;
         if (!c.weightHistory) c.weightHistory = [];
+        const entry = skeletalMuscle != null ? { date, weight, bodyFat, skeletalMuscle } : { date, weight, bodyFat };
         const existingIdx = c.weightHistory.findIndex(h => h.date === date);
         if (existingIdx >= 0) {
-          c.weightHistory[existingIdx] = { date, weight, bodyFat };
+          c.weightHistory[existingIdx] = entry;
         } else {
-          c.weightHistory.push({ date, weight, bodyFat });
+          c.weightHistory.push(entry);
         }
         c.weightHistory.sort((a, b) => a.date.localeCompare(b.date));
         const latest = c.weightHistory[c.weightHistory.length - 1];
         c.weight = latest.weight;
         c.bodyFat = latest.bodyFat != null ? latest.bodyFat : bodyFat;
+        if (latest.skeletalMuscle != null) {
+          c.skeletalMuscle = latest.skeletalMuscle;
+        } else if (skeletalMuscle != null) {
+          c.skeletalMuscle = skeletalMuscle;
+        }
         saveState(c);
         document.getElementById('logBodyModal').classList.add('hidden');
         renderAll();
-        showToast(`已記錄 ${c.name} 最新體重 ${weight}kg / 體脂 ${bodyFat}%`);
+        showToast(`已記錄 ${c.name} 最新體重 ${weight}kg / 體脂 ${bodyFat}%${skeletalMuscle != null ? ' / 骨骼肌 ' + skeletalMuscle + 'kg' : ''}`);
       });
 
       // Edit Client Macros Modal
@@ -3285,7 +3327,7 @@
           };
         }
 
-        saveState();
+        saveState(c);
         document.getElementById('soFocus').value = '';
         document.getElementById('signOffModal').classList.add('hidden');
         renderAll();
