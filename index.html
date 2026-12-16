@@ -755,7 +755,7 @@
             <div class="mt-4">
               <div class="flex items-center justify-between mb-2">
                 <h4 class="text-sm font-semibold text-slate-800">體重、體脂與骨骼肌變化趨勢圖</h4>
-                <span class="text-[11px] text-slate-500">左軸：體重 / 骨骼肌 (kg) · 右軸：體脂率 (%)</span>
+                <span class="text-[11px] text-slate-500">左軸：體重 (kg) · 右軸：體脂率 (%) · 黃線：骨骼肌獨立比例</span>
               </div>
               <div class="relative h-64">
                 <canvas id="coachProgressChart"></canvas>
@@ -2201,8 +2201,8 @@
                 tension: 0.3,
                 fill: false,
                 spanGaps: true,
-                pointRadius: 4,
-                yAxisID: 'y'
+                pointRadius: 5,
+                yAxisID: 'y2'
               },
               {
                 label: '體脂率 (%)',
@@ -2225,13 +2225,18 @@
               y: {
                 type: 'linear',
                 position: 'left',
-                title: { display: true, text: '體重 / 骨骼肌 (kg)' }
+                title: { display: true, text: '體重 (kg)' }
               },
               y1: {
                 type: 'linear',
                 position: 'right',
                 grid: { drawOnChartArea: false },
                 title: { display: true, text: '體脂率 (%)' }
+              },
+              y2: {
+                type: 'linear',
+                display: false,
+                grace: '25%'
               }
             }
           }
