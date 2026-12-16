@@ -1424,6 +1424,10 @@
             body: JSON.stringify(payload)
           });
           if (!res.ok) throw new Error('HTTP ' + res.status);
+          const data = await res.json();
+          if (!data || data.status !== 'ok') {
+            throw new Error((data && data.message) ? data.message : '雲端寫入未確認成功');
+          }
           lastFailedPayload = null;
           updateSyncBadge('ok');
           return true;
@@ -1437,18 +1441,18 @@
         }
       }
 
-      async function pushToCloud(silent = true, targetClient = null) {
+      async function pushToCloud(silent = true, targetClient = null, notifyInfo = null) {
         const payload = targetClient
-          ? { action: 'saveClient', client: targetClient }
+          ? (notifyInfo ? { action: 'saveClient', client: targetClient, notifyInfo } : { action: 'saveClient', client: targetClient })
           : { action: 'saveAll', clients: state.clients };
         return sendPayloadToCloud(payload);
       }
 
-      function saveState(targetClient = null) {
+      function saveState(targetClient = null, notifyInfo = null) {
         try {
           localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
         } catch (e) {}
-        pushToCloud(true, targetClient);
+        pushToCloud(true, targetClient, notifyInfo);
       }
 
       function getActiveClient() {
@@ -2403,7 +2407,12 @@
           ? { startDate: latest.startDate, fatigue: latest.fatigue, note: latest.note, updatedAt: latest.updatedAt }
           : { startDate, fatigue, note, updatedAt: todayStr };
 
-        saveState(c);
+        const notifyInfo = state.role === 'client' ? {
+          type: '生理週期與疲倦度',
+          date: startDate || todayStr,
+          summary: `${startDate ? '經期第一日：' + startDate + '｜' : ''}今日疲倦度：${fatigue}/10 分${note ? '｜備註：' + note : ''}`
+        } : null;
+        saveState(c, notifyInfo);
         renderAll();
         showToast('已更新生理週期與疲倦度，教練可即時查看');
       });
@@ -2432,40 +2441,56 @@
         const category = document.getElementById('wCategory').value;
         const notes = document.getElementById('wNotes').value.trim();
 
+        let workoutSummary = '';
         if (mode === 'strength') {
           const exercise = document.getElementById('wExercise').value.trim();
           if (!exercise) {
             showToast('請輸入動作名稱', 'error');
             return;
           }
+          const sets = Number(document.getElementById('wSets').value) || 4;
+          const reps = document.getElementById('wReps').value.trim() || '12';
+          const rest = document.getElementById('wRest').value.trim() || '45s';
+          const weight = Number(document.getElementById('wWeight').value) || 0;
+          const unit = document.getElementById('wUnit').value;
           c.workouts.unshift({
             id: 'w_' + Date.now(),
             date,
             mode: 'strength',
             category,
             exercise,
-            sets: Number(document.getElementById('wSets').value) || 4,
-            reps: document.getElementById('wReps').value.trim() || '12',
-            rest: document.getElementById('wRest').value.trim() || '45s',
-            weight: Number(document.getElementById('wWeight').value) || 0,
-            unit: document.getElementById('wUnit').value,
+            sets,
+            reps,
+            rest,
+            weight,
+            unit,
             notes
           });
+          workoutSummary = `${category}｜${exercise}（${sets}組 × ${reps}次，${weight}${unit}）${notes ? '｜備註：' + notes : ''}`;
         } else {
+          const cType = document.getElementById('cType').value;
+          const duration = Number(document.getElementById('cDuration').value) || 30;
+          const heartRate = Number(document.getElementById('cHeartRate').value) || null;
           c.workouts.unshift({
             id: 'w_' + Date.now(),
             date,
             mode: 'cardio',
             category: '有氧訓練',
-            exercise: document.getElementById('cType').value,
-            duration: Number(document.getElementById('cDuration').value) || 30,
-            heartRate: Number(document.getElementById('cHeartRate').value) || null,
+            exercise: cType,
+            duration,
+            heartRate,
             notes
           });
+          workoutSummary = `有氧訓練｜${cType}（${duration}分鐘${heartRate ? '，平均心率 ' + heartRate + ' bpm' : ''}）${notes ? '｜備註：' + notes : ''}`;
         }
 
         document.getElementById('wNotes').value = '';
-        saveState(c);
+        const notifyInfo = state.role === 'client' ? {
+          type: '自主訓練記錄',
+          date,
+          summary: workoutSummary
+        } : null;
+        saveState(c, notifyInfo);
         renderAll();
         showToast('已儲存訓練記錄');
       });
@@ -2570,7 +2595,7 @@
       document.getElementById('nutritionForm').addEventListener('submit', (e) => {
         e.preventDefault();
         const c = getActiveClient();
-        c.meals.unshift({
+        const newMeal = {
           id: 'm_' + Date.now(),
           date: document.getElementById('nDate').value || todayStr,
           mealType: document.getElementById('nMealType').value,
@@ -2580,12 +2605,18 @@
           fat: Number(document.getElementById('nFat').value) || 0,
           carbs: Number(document.getElementById('nCarb').value) || 0,
           image: pendingImageData
-        });
+        };
+        c.meals.unshift(newMeal);
         document.getElementById('nutritionForm').reset();
         document.getElementById('nDate').value = todayStr;
         pendingImageData = '';
         document.getElementById('nImagePreviewBox').classList.add('hidden');
-        saveState(c);
+        const notifyInfo = state.role === 'client' ? {
+          type: '飲食與熱量記錄',
+          date: newMeal.date,
+          summary: `${newMeal.mealType}｜${newMeal.desc}（${newMeal.calories} kcal｜P:${newMeal.protein}g / F:${newMeal.fat}g / C:${newMeal.carbs}g）`
+        } : null;
+        saveState(c, notifyInfo);
         renderAll();
         showToast('已新增飲食記錄');
       });
