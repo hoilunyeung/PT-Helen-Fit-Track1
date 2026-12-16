@@ -760,6 +760,7 @@
               <div class="relative h-64">
                 <canvas id="coachProgressChart"></canvas>
               </div>
+              <div id="coachBodyHistoryList" class="mt-4 pt-3 border-t border-slate-100 space-y-1.5"></div>
             </div>
           </div>
 
@@ -965,7 +966,7 @@
   <div id="logBodyModal" class="hidden fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-sm flex items-center justify-center p-4">
     <div class="bg-white rounded-2xl max-w-sm w-full p-6 shadow-xl">
       <div class="flex items-center justify-between mb-4">
-        <h3 class="text-lg font-bold text-slate-900">記錄學員最新體重、體脂與骨骼肌</h3>
+        <h3 id="logBodyModalTitle" class="text-lg font-bold text-slate-900">記錄學員最新體重、體脂與骨骼肌</h3>
         <button id="btnCloseLogBody" type="button" class="text-slate-400 hover:text-slate-600 text-xl leading-none">×</button>
       </div>
       <form id="logBodyForm" class="space-y-3.5">
@@ -2160,6 +2161,7 @@
 
         renderCoachCyclePanel(selected);
         renderCoachChart(selected);
+        renderCoachBodyHistory(selected);
         renderCalendarInto(selected, 'coachCalendarGrid', 'coachCalMonthLabel', 'coachCalendarDayDetail');
         renderCoachClientLogs(selected);
       }
@@ -2241,6 +2243,35 @@
             }
           }
         });
+      }
+
+      function renderCoachBodyHistory(client) {
+        const box = document.getElementById('coachBodyHistoryList');
+        if (!box) return;
+        const histDesc = [...(client.weightHistory || [])].sort((a, b) => b.date.localeCompare(a.date));
+        if (!histDesc.length) {
+          box.innerHTML = '<div class="text-xs text-slate-400">尚無體態記錄，可按上方「記錄體態/骨骼肌」新增。</div>';
+          return;
+        }
+        box.innerHTML = `
+          <div class="text-xs font-semibold text-slate-600 mb-1.5">體態數據記錄（可修改／刪除）</div>
+          <div class="max-h-40 overflow-y-auto space-y-1.5 pr-1">
+            ${histDesc.map(h => `
+              <div class="flex flex-wrap items-center justify-between gap-2 px-3 py-2 rounded-xl bg-slate-50 border border-slate-200/80 text-xs">
+                <div class="flex flex-wrap items-center gap-2 text-slate-700">
+                  <span class="font-semibold text-slate-900">${h.date}</span>
+                  <span>體重 <strong class="text-emerald-700">${h.weight}kg</strong></span>
+                  <span>· 體脂 <strong class="text-indigo-700">${h.bodyFat != null ? h.bodyFat : '--'}%</strong></span>
+                  <span>· 骨骼肌 <strong class="text-amber-700">${h.skeletalMuscle != null ? h.skeletalMuscle + 'kg' : '未填'}</strong></span>
+                </div>
+                <div class="flex items-center gap-1.5 shrink-0">
+                  <button type="button" data-edit-body="${h.date}" class="px-2 py-0.5 rounded-lg bg-sky-50 hover:bg-sky-100 text-sky-700 border border-sky-200 font-medium">修改</button>
+                  <button type="button" data-del-body="${h.date}" class="px-2 py-0.5 rounded-lg bg-rose-50 hover:bg-rose-100 text-rose-600 border border-rose-200 font-medium">刪除</button>
+                </div>
+              </div>
+            `).join('')}
+          </div>
+        `;
       }
 
       function renderCoachClientLogs(client) {
@@ -2995,19 +3026,63 @@
         });
       });
 
-      // Log Weight & Body Fat Modal
+      // Log / Edit / Delete Weight, Body Fat & Skeletal Muscle Modal
+      let editingBodyDate = null;
+
       document.getElementById('btnLogBodyMetric').addEventListener('click', () => {
         const c = getCoachSelectedClient();
         if (!c) return;
+        editingBodyDate = null;
+        document.getElementById('logBodyModalTitle').textContent = '記錄學員最新體重、體脂與骨骼肌';
         document.getElementById('bmDate').value = todayStr;
         document.getElementById('bmWeight').value = c.weight;
         document.getElementById('bmBodyFat').value = c.bodyFat;
         document.getElementById('bmMuscle').value = c.skeletalMuscle != null ? c.skeletalMuscle : '';
         document.getElementById('logBodyModal').classList.remove('hidden');
       });
+
+      document.getElementById('coachBodyHistoryList').addEventListener('click', (e) => {
+        const editBtn = e.target.closest('[data-edit-body]');
+        const delBtn = e.target.closest('[data-del-body]');
+        const c = getCoachSelectedClient();
+        if (!c) return;
+
+        if (editBtn) {
+          const targetDate = editBtn.getAttribute('data-edit-body');
+          const rec = (c.weightHistory || []).find(h => h.date === targetDate);
+          if (!rec) return;
+          editingBodyDate = targetDate;
+          document.getElementById('logBodyModalTitle').textContent = '修改體重、體脂與骨骼肌';
+          document.getElementById('bmDate').value = rec.date;
+          document.getElementById('bmWeight').value = rec.weight;
+          document.getElementById('bmBodyFat').value = rec.bodyFat != null ? rec.bodyFat : c.bodyFat;
+          document.getElementById('bmMuscle').value = rec.skeletalMuscle != null ? rec.skeletalMuscle : '';
+          document.getElementById('logBodyModal').classList.remove('hidden');
+          return;
+        }
+
+        if (delBtn) {
+          const targetDate = delBtn.getAttribute('data-del-body');
+          c.weightHistory = (c.weightHistory || []).filter(h => h.date !== targetDate);
+          c.weightHistory.sort((a, b) => a.date.localeCompare(b.date));
+          const latest = c.weightHistory[c.weightHistory.length - 1];
+          if (latest) {
+            c.weight = latest.weight;
+            if (latest.bodyFat != null) c.bodyFat = latest.bodyFat;
+            const latestWithMuscle = [...c.weightHistory].reverse().find(h => h.skeletalMuscle != null);
+            c.skeletalMuscle = latestWithMuscle ? latestWithMuscle.skeletalMuscle : null;
+          }
+          saveState(c);
+          renderAll();
+          showToast('已刪除該筆體態記錄');
+        }
+      });
+
       document.getElementById('btnCloseLogBody').addEventListener('click', () => {
+        editingBodyDate = null;
         document.getElementById('logBodyModal').classList.add('hidden');
       });
+
       document.getElementById('logBodyForm').addEventListener('submit', (e) => {
         e.preventDefault();
         const c = getCoachSelectedClient();
@@ -3018,6 +3093,9 @@
         const muscleRaw = document.getElementById('bmMuscle').value.trim();
         const skeletalMuscle = muscleRaw !== '' ? Number(muscleRaw) : null;
         if (!c.weightHistory) c.weightHistory = [];
+        if (editingBodyDate && editingBodyDate !== date) {
+          c.weightHistory = c.weightHistory.filter(h => h.date !== editingBodyDate);
+        }
         const entry = skeletalMuscle != null ? { date, weight, bodyFat, skeletalMuscle } : { date, weight, bodyFat };
         const existingIdx = c.weightHistory.findIndex(h => h.date === date);
         if (existingIdx >= 0) {
@@ -3029,15 +3107,13 @@
         const latest = c.weightHistory[c.weightHistory.length - 1];
         c.weight = latest.weight;
         c.bodyFat = latest.bodyFat != null ? latest.bodyFat : bodyFat;
-        if (latest.skeletalMuscle != null) {
-          c.skeletalMuscle = latest.skeletalMuscle;
-        } else if (skeletalMuscle != null) {
-          c.skeletalMuscle = skeletalMuscle;
-        }
+        const latestWithMuscle = [...c.weightHistory].reverse().find(h => h.skeletalMuscle != null);
+        c.skeletalMuscle = latestWithMuscle ? latestWithMuscle.skeletalMuscle : null;
+        editingBodyDate = null;
         saveState(c);
         document.getElementById('logBodyModal').classList.add('hidden');
         renderAll();
-        showToast(`已記錄 ${c.name} 最新體重 ${weight}kg / 體脂 ${bodyFat}%${skeletalMuscle != null ? ' / 骨骼肌 ' + skeletalMuscle + 'kg' : ''}`);
+        showToast(`已儲存 ${c.name} 體態數據：體重 ${weight}kg / 體脂 ${bodyFat}%${skeletalMuscle != null ? ' / 骨骼肌 ' + skeletalMuscle + 'kg' : ''}`);
       });
 
       // Edit Client Macros Modal
