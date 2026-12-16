@@ -931,7 +931,8 @@
         </div>
         <h3 class="text-base font-bold text-rose-700">雲端同步失敗！資料尚未上傳</h3>
       </div>
-      <p id="syncErrorDetail" class="text-xs text-slate-600 mb-4 leading-relaxed">你的資料暫時只儲存在此裝置，尚未成功寫入 Google Sheets。請檢查手機網絡連線（建議用 Safari / Chrome 開啟，避免使用微信或 IG 內建瀏覽器），然後點擊下方重試。</p>
+      <p id="syncErrorDetail" class="text-xs text-slate-600 mb-3 leading-relaxed">你的資料暫時只儲存在此裝置，尚未成功寫入 Google Sheets。請檢查手機網絡連線（建議用 Safari / Chrome 開啟，避免使用微信或 IG 內建瀏覽器），然後點擊下方重試。</p>
+      <div id="syncErrorTechReason" class="hidden text-[11px] bg-rose-50 text-rose-700 border border-rose-200 rounded-lg px-2.5 py-1.5 mb-3 font-mono break-all"></div>
       <div class="flex flex-col gap-2">
         <button id="btnRetrySyncPush" type="button" class="w-full py-2.5 rounded-xl bg-rose-600 hover:bg-rose-700 text-white font-semibold text-sm transition-colors">
           立即重試上傳
@@ -1450,6 +1451,12 @@
         } catch (err) {
           lastFailedPayload = payload;
           updateSyncBadge('error');
+          const techBox = document.getElementById('syncErrorTechReason');
+          if (techBox) {
+            const msg = err && err.message ? err.message : String(err || '未知錯誤');
+            techBox.textContent = '錯誤原因：' + msg;
+            techBox.classList.remove('hidden');
+          }
           const modal = document.getElementById('syncErrorModal');
           if (modal) modal.classList.remove('hidden');
           if (window.lucide) lucide.createIcons();
@@ -1457,10 +1464,25 @@
         }
       }
 
+      function fitClientForSheetLimit(client) {
+        const copy = JSON.parse(JSON.stringify(client));
+        if (JSON.stringify(copy).length <= 46000) return copy;
+        if (Array.isArray(copy.meals)) {
+          for (let i = copy.meals.length - 1; i >= 0; i--) {
+            if (copy.meals[i] && copy.meals[i].image) {
+              copy.meals[i].image = '';
+              if (JSON.stringify(copy).length <= 46000) break;
+            }
+          }
+        }
+        return copy;
+      }
+
       async function pushToCloud(silent = true, targetClient = null, notifyInfo = null) {
-        const payload = targetClient
-          ? (notifyInfo ? { action: 'saveClient', client: targetClient, notifyInfo } : { action: 'saveClient', client: targetClient })
-          : { action: 'saveAll', clients: state.clients };
+        const safeClient = targetClient ? fitClientForSheetLimit(targetClient) : null;
+        const payload = safeClient
+          ? (notifyInfo ? { action: 'saveClient', client: safeClient, notifyInfo } : { action: 'saveClient', client: safeClient })
+          : { action: 'saveAll', clients: state.clients.map(fitClientForSheetLimit) };
         return sendPayloadToCloud(payload);
       }
 
@@ -2638,14 +2660,14 @@
         reader.onload = (ev) => {
           const img = new Image();
           img.onload = () => {
-            const maxDim = 300;
+            const maxDim = 240;
             const scale = Math.min(1, maxDim / Math.max(img.width, img.height));
             const canvas = document.createElement('canvas');
             canvas.width = Math.round(img.width * scale);
             canvas.height = Math.round(img.height * scale);
             const ctx = canvas.getContext('2d');
             ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
-            pendingImageData = canvas.toDataURL('image/jpeg', 0.6);
+            pendingImageData = canvas.toDataURL('image/jpeg', 0.45);
             document.getElementById('nImagePreview').src = pendingImageData;
             document.getElementById('nImagePreviewBox').classList.remove('hidden');
           };
